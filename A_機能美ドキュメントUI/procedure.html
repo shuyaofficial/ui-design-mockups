@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>作業手順書: Core-SW01 IOSアップデート | NW-Docs</title>
+<style>
+  /* ===== Design Tokens (DESIGN.md準拠) ===== */
+  :root {
+    --surface: #FAFAF9;
+    --surface-raised: #FFFFFF;
+    --ink: #1C1917;
+    --ink-2: #57534E;
+    --ink-3: #A8A29E;
+    --border: #E7E5E4;
+    --accent: #635BFF;
+    --accent-soft: #F0EFFF;
+    --ok: #10B981;
+    --ok-soft: #ECFDF5;
+    --warn: #F59E0B;
+    --error: #EF4444;
+    --error-soft: #FEF2F2;
+    --code-bg: #0F172A;
+    --code-ink: #E2E8F0;
+    --mono: "SF Mono", Menlo, Consolas, monospace;
+    --sans: "Hiragino Sans", "Noto Sans JP", sans-serif;
+    --r-sm: 6px; --r-md: 10px; --r-full: 999px;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+  body {
+    font-family: var(--sans); font-size: 15px; line-height: 1.8;
+    color: var(--ink); background: var(--surface);
+  }
+
+  /* ===== 進捗ヘッダ ===== */
+  .work-header {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(250,250,249,.9); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .work-header-inner {
+    max-width: 1080px; margin: 0 auto; padding: 12px 24px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .work-title { font-weight: 700; font-size: 14px; }
+  .work-title small { display: block; font-weight: 500; font-size: 11px; color: var(--ink-3); }
+  .progress-wrap { flex: 1; display: flex; align-items: center; gap: 12px; }
+  .progress-track {
+    flex: 1; height: 6px; border-radius: var(--r-full);
+    background: var(--border); overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%; width: 0%;
+    background: var(--ok); border-radius: var(--r-full);
+    transform-origin: left;
+    transition: width .4s var(--ease);
+  }
+  .progress-text { font-family: var(--mono); font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+
+  /* ===== レイアウト ===== */
+  .layout {
+    display: grid; grid-template-columns: 250px minmax(0, 1fr);
+    gap: 48px; max-width: 1080px; margin: 0 auto; padding: 0 24px;
+  }
+  .steps-nav { position: sticky; top: 72px; height: calc(100vh - 72px); overflow-y: auto; padding: 32px 0; }
+  .steps-nav .label {
+    font-size: 11px; font-weight: 600; letter-spacing: .08em;
+    color: var(--ink-3); text-transform: uppercase; margin-bottom: 12px;
+  }
+  .step-link {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; margin-left: -10px; font-size: 13.5px;
+    color: var(--ink-2); text-decoration: none; border-radius: var(--r-sm);
+    transition: background .12s var(--ease), color .12s var(--ease);
+  }
+  .step-link:hover { background: #F5F5F4; color: var(--ink); }
+  .step-link .num {
+    display: grid; place-items: center; flex-shrink: 0;
+    width: 22px; height: 22px; font-size: 11px; font-family: var(--mono);
+    border-radius: 50%; border: 1.5px solid var(--ink-3); color: var(--ink-3);
+    transition: all .2s var(--ease);
+  }
+  .step-link.done .num { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .step-link.done { color: var(--ink-3); text-decoration: line-through; }
+  .step-link.current { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .step-link.current .num { border-color: var(--accent); color: var(--accent); }
+
+  /* ===== 本文 ===== */
+  main { padding: 40px 0 120px; min-width: 0; }
+  h1 { font-size: 28px; font-weight: 700; letter-spacing: -.01em; line-height: 1.3; }
+  .doc-meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 32px; }
+  .badge {
+    padding: 3px 10px; font-size: 12px; font-weight: 500;
+    border-radius: var(--r-full); border: 1px solid var(--border);
+    background: var(--surface-raised); color: var(--ink-2);
+  }
+  .badge.window { border-color: var(--warn); color: #92400E; background: #FFFBEB; }
+
+  /* 事前チェックリスト */
+  .precheck {
+    background: var(--surface-raised); border: 1px solid var(--border);
+    border-radius: var(--r-md); padding: 20px 24px; margin-bottom: 48px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06);
+  }
+  .precheck h2 { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+  .precheck label {
+    display: flex; align-items: baseline; gap: 10px;
+    padding: 6px 0; font-size: 14px; cursor: pointer;
+  }
+  .precheck input { accent-color: var(--ok); transform: translateY(1px); }
+  .precheck label:has(input:checked) { color: var(--ink-3); text-decoration: line-through; }
+
+  /* ステップカード */
+  .step {
+    position: relative;
+    background: var(--surface-raised); border: 1px solid var(--border);
+    border-radius: var(--r-md); padding: 24px 28px; margin-bottom: 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06);
+    scroll-margin-top: 88px;
+    transition: border-color .2s var(--ease), opacity .3s var(--ease);
+  }
+  .step.current { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), 0 1px 3px rgba(0,0,0,.06); }
+  .step.done { opacity: .55; }
+  .step-head { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 12px; }
+  .step-no {
+    display: grid; place-items: center; flex-shrink: 0;
+    width: 32px; height: 32px; border-radius: 50%;
+    font-family: var(--mono); font-size: 14px; font-weight: 600;
+    border: 2px solid var(--ink); color: var(--ink);
+  }
+  .step.done .step-no { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .step h2 { font-size: 18px; font-weight: 600; line-height: 1.4; padding-top: 3px; flex: 1; }
+  .est { font-family: var(--mono); font-size: 12px; color: var(--ink-3); padding-top: 8px; white-space: nowrap; }
+  .step p { font-size: 14px; color: var(--ink-2); margin-bottom: 12px; }
+
+  .expect {
+    display: flex; gap: 10px; padding: 12px 14px; margin: 12px 0;
+    font-size: 13.5px; border-radius: var(--r-sm);
+    background: var(--ok-soft); color: #065F46;
+  }
+  .expect::before { content: "✓"; font-weight: 700; }
+
+  .callout {
+    display: flex; gap: 12px; padding: 14px 16px; margin: 12px 0;
+    border-radius: var(--r-sm); font-size: 14px;
+    border-left: 3px solid var(--warn); background: #FFFBEB;
+  }
+  .callout.danger { border-left-color: var(--error); background: var(--error-soft); }
+  .callout .icon { font-weight: 700; color: var(--warn); font-family: var(--mono); }
+  .callout.danger .icon { color: var(--error); }
+  .callout strong { display: block; font-size: 13px; margin-bottom: 2px; }
+
+  /* コードブロック */
+  .code-block { border-radius: var(--r-md); overflow: hidden; border: 1px solid #1E293B; margin: 12px 0; }
+  .code-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 14px; background: #1E293B;
+    font-size: 12px; color: #94A3B8; font-family: var(--mono);
+  }
+  .copy-btn {
+    padding: 2px 8px; font-size: 11px; font-family: var(--sans);
+    color: #94A3B8; background: none; border: 1px solid #334155;
+    border-radius: var(--r-sm); cursor: pointer;
+    transition: all .12s var(--ease);
+  }
+  .copy-btn:hover { color: var(--code-ink); border-color: #64748B; }
+  .copy-btn.done { color: var(--ok); border-color: var(--ok); }
+  pre {
+    padding: 14px 16px; background: var(--code-bg); color: var(--code-ink);
+    font-family: var(--mono); font-size: 13px; line-height: 1.7; overflow-x: auto;
+  }
+
+  .step-complete {
+    display: inline-flex; align-items: center; gap: 8px;
+    margin-top: 14px; padding: 9px 18px;
+    font: inherit; font-size: 14px; font-weight: 600;
+    color: #fff; background: var(--ink);
+    border: none; border-radius: var(--r-sm); cursor: pointer;
+    transition: transform .12s var(--ease), background .12s var(--ease);
+  }
+  .step-complete:hover { background: #000; transform: translateY(-1px); }
+  .step-complete:active { transform: translateY(0); }
+  .step.done .step-complete { background: var(--ok); pointer-events: none; }
+
+  /* 切り戻し（常設・別枠） */
+  .rollback {
+    border: 1.5px dashed var(--error); border-radius: var(--r-md);
+    padding: 20px 24px; margin-top: 48px; background: var(--surface-raised);
+  }
+  .rollback h2 { font-size: 15px; font-weight: 700; color: var(--error); margin-bottom: 8px; }
+  .rollback p { font-size: 14px; color: var(--ink-2); margin-bottom: 10px; }
+  .rollback ol { padding-left: 20px; font-size: 14px; }
+  .rollback li { margin-bottom: 4px; }
+  .rollback .mono { font-family: var(--mono); font-size: 13px; background: #F5F5F4; padding: 1px 6px; border-radius: 4px; }
+
+  /* 完了バナー */
+  .done-banner {
+    display: none; margin-top: 32px; padding: 24px;
+    text-align: center; border-radius: var(--r-md);
+    background: var(--ok-soft); color: #065F46; font-weight: 600;
+  }
+  .done-banner.show { display: block; animation: pop .4s var(--ease); }
+  @keyframes pop { from { opacity: 0; transform: translateY(8px); } }
+
+  @media (max-width: 768px) {
+    .layout { grid-template-columns: 1fr; gap: 0; }
+    .steps-nav { display: none; }
+    .work-title small { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+    html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header class="work-header">
+  <div class="work-header-inner">
+    <div class="work-title">Core-SW01 IOS-XEアップデート<small>作業票 #4188 / 承認済み</small></div>
+    <div class="progress-wrap">
+      <div class="progress-track" role="progressbar" aria-label="作業進捗" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+      <div class="progress-text" id="progressText">0 / 6 完了</div>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+
+  <nav class="steps-nav" aria-label="手順ナビゲーション">
+    <div class="label">作業ステップ</div>
+    <a class="step-link current" href="#step1"><span class="num">1</span>事前状態の取得</a>
+    <a class="step-link" href="#step2"><span class="num">2</span>イメージ転送と検証</a>
+    <a class="step-link" href="#step3"><span class="num">3</span>ブート設定の変更</a>
+    <a class="step-link" href="#step4"><span class="num">4</span>再起動（サービス断）</a>
+    <a class="step-link" href="#step5"><span class="num">5</span>バージョン確認</a>
+    <a class="step-link" href="#step6"><span class="num">6</span>事後比較と作業報告</a>
+  </nav>
+
+  <main>
+    <h1>Core-SW01 IOS-XEアップデート手順書</h1>
+    <div class="doc-meta">
+      <span class="badge">対象: Core-SW01（10.255.0.11）</span>
+      <span class="badge window">作業時間帯: 7/12（土）02:00–05:00</span>
+      <span class="badge">実施: 2名（作業者+確認者）</span>
+    </div>
+
+    <div class="precheck">
+      <h2>作業前チェックリスト（すべて確認してから開始）</h2>
+      <label><input type="checkbox">作業票 #4188 が「承認済み」であることを確認した</label>
+      <label><input type="checkbox">関係部署へ作業開始の連絡を行った</label>
+      <label><input type="checkbox">コンソールケーブル経由でアクセスできることを確認した（SSH断対策）</label>
+      <label><input type="checkbox">切り戻し用の旧イメージが flash: に存在することを確認した</label>
+    </div>
+
+    <!-- STEP 1 -->
+    <article class="step current" id="step1">
+      <div class="step-head">
+        <span class="step-no">1</span>
+        <h2>事前状態の取得</h2>
+        <span class="est">目安 10分</span>
+      </div>
+      <p>作業後の比較に使うため、現在の状態をログとして保存する。ターミナルのログ記録を有効にしてから実行すること。</p>
+      <div class="code-block">
+        <div class="code-head"><span>Core-SW01</span><button class="copy-btn" data-copy-target="cmd1">コピー</button></div>
+        <pre id="cmd1">show version
+show ip ospf neighbor
+show ip route summary
+show interfaces status
+show redundancy</pre>
+      </div>
+      <div class="expect">OSPFネイバー 2件（FW01 / FW02）が FULL であること</div>
+      <button class="step-complete" data-step="1">このステップを完了</button>
+    </article>
+
+    <!-- STEP 2 -->
+    <article class="step" id="step2">
+      <div class="step-head">
+        <span class="step-no">2</span>
+        <h2>イメージ転送と検証</h2>
+        <span class="est">目安 20分</span>
+      </div>
+      <p>新イメージを転送し、ハッシュ検証まで必ず行う。検証を省略した破損イメージでの起動失敗が過去に発生している。</p>
+      <div class="code-block">
+        <div class="code-head"><span>Core-SW01</span><button class="copy-btn" data-copy-target="cmd2">コピー</button></div>
+        <pre id="cmd2">copy scp://nwadmin@10.255.0.150/cat9k_iosxe.17.12.03.SPA.bin flash:
+verify /md5 flash:cat9k_iosxe.17.12.03.SPA.bin</pre>
+      </div>
+      <div class="expect">MD5 が リリースノート記載値 <code>a3f9…c2e1</code> と一致すること</div>
+      <div class="callout">
+        <span class="icon">!</span>
+        <div><strong>注意</strong>flash: の空き容量が 2GB 未満の場合は転送前に旧イメージ以外の不要ファイルを削除する。</div>
+      </div>
+      <button class="step-complete" data-step="2">このステップを完了</button>
+    </article>
+
+    <!-- STEP 3 -->
+    <article class="step" id="step3">
+      <div class="step-head">
+        <span class="step-no">3</span>
+        <h2>ブート設定の変更</h2>
+        <span class="est">目安 5分</span>
+      </div>
+      <div class="code-block">
+        <div class="code-head"><span>Core-SW01（config）</span><button class="copy-btn" data-copy-target="cmd3">コピー</button></div>
+        <pre id="cmd3">configure terminal
+no boot system
+boot system flash:cat9k_iosxe.17.12.03.SPA.bin
+end
+write memory
+show boot</pre>
+      </div>
+      <div class="expect"><code>show boot</code> の BOOT path-list が新イメージを指していること</div>
+      <button class="step-complete" data-step="3">このステップを完了</button>
+    </article>
+
+    <!-- STEP 4 -->
+    <article class="step" id="step4">
+      <div class="step-head">
+        <span class="step-no">4</span>
+        <h2>再起動（サービス断発生）</h2>
+        <span class="est">目安 15分</span>
+      </div>
+      <div class="callout danger">
+        <span class="icon">✕</span>
+        <div><strong>サービス断ポイント</strong>ここから約10分間、全フロアの通信が断続する。実行前に確認者の口頭承認を得ること。深夜帯以外は絶対に実行しない。</div>
+      </div>
+      <div class="code-block">
+        <div class="code-head"><span>Core-SW01</span><button class="copy-btn" data-copy-target="cmd4">コピー</button></div>
+        <pre id="cmd4">reload</pre>
+      </div>
+      <div class="expect">コンソール上でブートログが流れ、約8〜10分で起動完了すること</div>
+      <button class="step-complete" data-step="4">このステップを完了</button>
+    </article>
+
+    <!-- STEP 5 -->
+    <article class="step" id="step5">
+      <div class="step-head">
+        <span class="step-no">5</span>
+        <h2>バージョン確認</h2>
+        <span class="est">目安 5分</span>
+      </div>
+      <div class="code-block">
+        <div class="code-head"><span>Core-SW01</span><button class="copy-btn" data-copy-target="cmd5">コピー</button></div>
+        <pre id="cmd5">show version | include IOS-XE</pre>
+      </div>
+      <div class="expect">バージョンが <code>17.12.03</code> と表示されること</div>
+      <button class="step-complete" data-step="5">このステップを完了</button>
+    </article>
+
+    <!-- STEP 6 -->
+    <article class="step" id="step6">
+      <div class="step-head">
+        <span class="step-no">6</span>
+        <h2>事後比較と作業報告</h2>
+        <span class="est">目安 15分</span>
+      </div>
+      <p>ステップ1で取得したログと同じコマンドを再実行し、差分がないことを確認者とダブルチェックする。</p>
+      <div class="code-block">
+        <div class="code-head"><span>Core-SW01</span><button class="copy-btn" data-copy-target="cmd6">コピー</button></div>
+        <pre id="cmd6">show ip ospf neighbor
+show ip route summary
+show interfaces status</pre>
+      </div>
+      <div class="expect">OSPFネイバー・経路数・ポート状態が作業前と一致すること → 一致を確認後、関係部署へ完了報告</div>
+      <button class="step-complete" data-step="6">このステップを完了</button>
+    </article>
+
+    <div class="done-banner" id="doneBanner">全ステップ完了。おつかれさまでした。ログの保存と作業票のクローズを忘れずに。</div>
+
+    <!-- 切り戻し: 常設・スクロールしなくても場所が分かる -->
+    <aside class="rollback" id="rollback">
+      <h2>切り戻し手順（異常時はここへ）</h2>
+      <p>新バージョンで起動しない・OSPFが復旧しない場合は、旧イメージに戻して再起動する。判断に迷ったら作業を止めて連絡網へ。</p>
+      <ol>
+        <li><span class="mono">no boot system</span> → <span class="mono">boot system flash:cat9k_iosxe.17.09.04a.SPA.bin</span></li>
+        <li><span class="mono">write memory</span> → <span class="mono">reload</span></li>
+        <li>起動後、ステップ5・6と同じ確認を実施</li>
+        <li>切り戻し実施を作業票 #4188 に記録し、関係部署へ報告</li>
+      </ol>
+    </aside>
+  </main>
+</div>
+
+<script>
+  "use strict";
+  const TOTAL_STEPS = 6;
+
+  /* ---- コピー機能 ---- */
+  function flashDone(btn) {
+    const original = btn.textContent;
+    btn.textContent = "✓ コピーしました";
+    btn.classList.add("done");
+    setTimeout(() => { btn.textContent = original; btn.classList.remove("done"); }, 1500);
+  }
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest(".copy-btn");
+    if (!btn) return;
+    const text = document.getElementById(btn.dataset.copyTarget).textContent;
+    navigator.clipboard.writeText(text).then(() => flashDone(btn)).catch(() => {
+      const ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta);
+      ta.select(); document.execCommand("copy"); ta.remove();
+      flashDone(btn);
+    });
+  });
+
+  /* ---- ステップ完了 → 進捗・現在地の更新 ---- */
+  const bar = document.getElementById("progressBar");
+  const text = document.getElementById("progressText");
+  const banner = document.getElementById("doneBanner");
+  const track = document.querySelector(".progress-track");
+
+  function render() {
+    const doneCount = document.querySelectorAll(".step.done").length;
+    bar.style.width = `${(doneCount / TOTAL_STEPS) * 100}%`;
+    text.textContent = `${doneCount} / ${TOTAL_STEPS} 完了`;
+    track.setAttribute("aria-valuenow", doneCount);
+
+    // 現在地 = 未完了の最初のステップ
+    let currentSet = false;
+    document.querySelectorAll(".step").forEach((step) => {
+      const isCurrent = !step.classList.contains("done") && !currentSet;
+      if (isCurrent) currentSet = true;
+      step.classList.toggle("current", isCurrent);
+      const link = document.querySelector(`.step-link[href="#${step.id}"]`);
+      link.classList.toggle("done", step.classList.contains("done"));
+      link.classList.toggle("current", isCurrent);
+    });
+    banner.classList.toggle("show", doneCount === TOTAL_STEPS);
+  }
+
+  document.querySelectorAll(".step-complete").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const step = btn.closest(".step");
+      step.classList.add("done");
+      btn.textContent = "✓ 完了";
+      render();
+      const next = document.querySelector(".step.current");
+      if (next) next.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  });
+  render();
+</script>
+</body>
+</html>

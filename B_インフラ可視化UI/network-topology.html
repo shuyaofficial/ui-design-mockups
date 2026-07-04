@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ネットワークトポロジ監視 | NW-Ops</title>
+<style>
+  /* ===== Design Tokens (DESIGN.md ダーク基調) ===== */
+  :root {
+    --surface: #0B1120;
+    --raised: #111A2E;
+    --ink: #E2E8F0;
+    --ink-2: #94A3B8;
+    --ink-3: #475569;
+    --border: #1E293B;
+    --accent: #F6821F;
+    --ok: #10B981;
+    --warn: #F59E0B;
+    --error: #EF4444;
+    --mono: "SF Mono", Menlo, Consolas, monospace;
+    --sans: "Hiragino Sans", "Noto Sans JP", sans-serif;
+    --r-sm: 6px; --r-md: 10px; --r-full: 999px;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: var(--sans); font-size: 14px; line-height: 1.7;
+    color: var(--ink); background: var(--surface);
+    height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+  }
+
+  /* ===== Header ===== */
+  header {
+    display: flex; align-items: center; gap: 20px;
+    height: 56px; padding: 0 20px; flex-shrink: 0;
+    border-bottom: 1px solid var(--border); background: var(--raised);
+  }
+  .brand { font-weight: 700; font-size: 14px; letter-spacing: .02em; }
+  .brand span { color: var(--accent); }
+  .summary { display: flex; gap: 14px; font-size: 12.5px; }
+  .summary .item { display: flex; align-items: center; gap: 6px; color: var(--ink-2); }
+  .summary .count { font-family: var(--mono); font-size: 15px; font-weight: 600; color: var(--ink); }
+  .sym { font-size: 11px; }
+  .sym.ok { color: var(--ok); } .sym.warn { color: var(--warn); } .sym.error { color: var(--error); }
+  .clock { margin-left: auto; font-family: var(--mono); font-size: 13px; color: var(--ink-2); }
+
+  /* ===== Layout ===== */
+  .main { flex: 1; display: flex; min-height: 0; }
+  .map-wrap { flex: 1; position: relative; min-width: 0; }
+  svg#topo { width: 100%; height: 100%; display: block; }
+
+  /* ---- SVG nodes/links ---- */
+  .link { stroke: var(--ink-3); stroke-width: 1.5; fill: none; transition: stroke .2s; }
+  .link.error { stroke: var(--error); stroke-dasharray: 5 5; }
+  .flow { fill: #38BDF8; opacity: .9; }
+  .node { cursor: pointer; }
+  .node circle.body {
+    fill: var(--raised); stroke-width: 1.5;
+    transition: filter .12s var(--ease), stroke .12s var(--ease);
+  }
+  .node.ok circle.body { stroke: #334155; }
+  .node.warn circle.body { stroke: var(--warn); filter: drop-shadow(0 0 6px rgba(245,158,11,.5)); }
+  .node.error circle.body { stroke: var(--error); filter: drop-shadow(0 0 8px rgba(239,68,68,.7)); }
+  .node:hover circle.body, .node.pinned circle.body {
+    stroke: var(--accent); filter: drop-shadow(0 0 8px rgba(246,130,31,.6));
+  }
+  .node text.label { fill: var(--ink); font-size: 11px; font-weight: 600; text-anchor: middle; pointer-events: none; }
+  .node text.icon { fill: var(--ink-2); font-size: 13px; font-family: var(--mono); text-anchor: middle; pointer-events: none; }
+  .node.warn text.icon { fill: var(--warn); }
+  .node.error text.icon { fill: var(--error); }
+  .halo { fill: none; stroke-width: 2; opacity: 0; pointer-events: none; }
+  .node.error .halo { stroke: var(--error); animation: pulse 1.6s ease-out infinite; }
+  .node.warn .halo { stroke: var(--warn); animation: pulse 2.4s ease-out infinite; }
+  @keyframes pulse {
+    0% { opacity: .8; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.9); }
+  }
+  .halo { transform-box: fill-box; transform-origin: center; }
+
+  /* ---- 凡例 ---- */
+  .legend {
+    position: absolute; left: 16px; bottom: 16px;
+    display: flex; gap: 14px; padding: 8px 14px;
+    font-size: 12px; color: var(--ink-2);
+    background: rgba(17,26,46,.85); backdrop-filter: blur(8px);
+    border: 1px solid var(--border); border-radius: var(--r-md);
+  }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+
+  /* ---- 詳細パネル ---- */
+  .detail {
+    position: absolute; width: 260px; padding: 14px 16px;
+    background: rgba(17,26,46,.95); backdrop-filter: blur(8px);
+    border: 1px solid var(--border); border-radius: var(--r-md);
+    box-shadow: 0 8px 30px rgba(0,0,0,.5);
+    opacity: 0; pointer-events: none; z-index: 10;
+    transition: opacity .12s var(--ease);
+  }
+  .detail.show { opacity: 1; }
+  .detail h3 { font-size: 14px; display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+  .detail .model { font-size: 11px; color: var(--ink-2); margin-bottom: 10px; }
+  .detail dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; font-size: 12px; }
+  .detail dt { color: var(--ink-3); }
+  .detail dd { font-family: var(--mono); text-align: right; }
+  .detail .bar { grid-column: 1 / -1; height: 4px; border-radius: var(--r-full); background: var(--border); overflow: hidden; margin: 2px 0 6px; }
+  .detail .bar i { display: block; height: 100%; background: var(--ok); border-radius: var(--r-full); }
+  .detail .bar i.high { background: var(--warn); }
+  .detail .bar i.crit { background: var(--error); }
+  .detail .hint { font-size: 10px; color: var(--ink-3); margin-top: 8px; }
+
+  /* ===== 右: イベントログ ===== */
+  .events {
+    width: 320px; flex-shrink: 0; display: flex; flex-direction: column;
+    border-left: 1px solid var(--border); background: var(--raised);
+  }
+  .events-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; border-bottom: 1px solid var(--border);
+    font-size: 12px; font-weight: 600; letter-spacing: .06em; color: var(--ink-2);
+  }
+  .live { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--ok); }
+  .live::before {
+    content: ""; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--ok); animation: blink 2s ease-in-out infinite;
+  }
+  @keyframes blink { 50% { opacity: .3; } }
+  .events-list { flex: 1; overflow-y: auto; padding: 8px 0; }
+  .ev {
+    display: grid; grid-template-columns: auto 1fr; gap: 2px 10px;
+    padding: 8px 16px; border-left: 2px solid transparent;
+    animation: slideIn .3s var(--ease);
+  }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(-6px); } }
+  .ev:hover { background: rgba(255,255,255,.03); }
+  .ev.error { border-left-color: var(--error); }
+  .ev.warn { border-left-color: var(--warn); }
+  .ev.info { border-left-color: var(--ink-3); }
+  .ev .time { grid-row: span 2; font-family: var(--mono); font-size: 11px; color: var(--ink-3); padding-top: 2px; }
+  .ev .src { font-family: var(--mono); font-size: 11px; }
+  .ev.error .src { color: var(--error); } .ev.warn .src { color: var(--warn); } .ev.info .src { color: var(--ink-2); }
+  .ev .msg { font-size: 12px; color: var(--ink-2); line-height: 1.5; }
+
+  @media (max-width: 900px) { .events { display: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .halo, .live::before { animation: none !important; }
+    .flow { display: none; }
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">NW<span>-</span>Ops <span style="color:var(--ink-3);font-weight:400">/ 東京DC トポロジ</span></div>
+  <div class="summary" aria-label="ステータスサマリ">
+    <div class="item"><span class="sym ok">●</span>稼働 <span class="count" id="cntOk">0</span></div>
+    <div class="item"><span class="sym warn">▲</span>警告 <span class="count" id="cntWarn">0</span></div>
+    <div class="item"><span class="sym error">✕</span>障害 <span class="count" id="cntError">0</span></div>
+  </div>
+  <div class="clock" id="clock">--:--:--</div>
+</header>
+
+<div class="main">
+  <div class="map-wrap">
+    <svg id="topo" viewBox="0 0 900 560" role="img" aria-label="ネットワーク構成図"></svg>
+    <div class="legend" aria-hidden="true">
+      <span><span class="sym ok">●</span>稼働</span>
+      <span><span class="sym warn">▲</span>警告</span>
+      <span><span class="sym error">✕</span>障害</span>
+      <span style="color:#38BDF8">〰 トラフィック</span>
+    </div>
+    <div class="detail" id="detail" role="status"></div>
+  </div>
+
+  <aside class="events" aria-label="イベントログ">
+    <div class="events-head">EVENT LOG<span class="live">LIVE</span></div>
+    <div class="events-list" id="evList"></div>
+  </aside>
+</div>
+
+<script>
+"use strict";
+/* =========================================================
+   ダミーデータ — 実運用では監視APIのレスポンスに差し替える
+   ========================================================= */
+const NODES = [
+  { id: "inet",  label: "Internet",    icon: "◎", x: 450, y: 60,  r: 26, status: "ok",    model: "上位ISP (BGP)",              ip: "203.0.113.1",  cpu: 0,  mem: 0,  uptime: "—" },
+  { id: "rtr01", label: "RTR01",       icon: "R",  x: 450, y: 155, r: 24, status: "ok",    model: "Cisco ISR 4451",             ip: "10.254.0.1",   cpu: 18, mem: 41, uptime: "214d" },
+  { id: "fw01",  label: "FW01",        icon: "F",  x: 330, y: 250, r: 24, status: "ok",    model: "FortiGate 200F (Primary)",   ip: "10.1.0.253",   cpu: 22, mem: 48, uptime: "180d" },
+  { id: "fw02",  label: "FW02",        icon: "F",  x: 570, y: 250, r: 24, status: "ok",    model: "FortiGate 200F (Secondary)", ip: "10.1.0.252",   cpu: 4,  mem: 45, uptime: "180d" },
+  { id: "core1", label: "Core-SW01",   icon: "C",  x: 330, y: 355, r: 24, status: "ok",    model: "Catalyst 9300-48P",          ip: "10.255.0.11",  cpu: 31, mem: 52, uptime: "92d" },
+  { id: "core2", label: "Core-SW02",   icon: "C",  x: 570, y: 355, r: 24, status: "ok",    model: "Catalyst 9300-48P",          ip: "10.255.0.12",  cpu: 27, mem: 50, uptime: "92d" },
+  { id: "sw11",  label: "Access-SW11", icon: "A",  x: 180, y: 470, r: 20, status: "ok",    model: "Catalyst 9200-24T (3F)",     ip: "10.255.0.21",  cpu: 12, mem: 38, uptime: "310d" },
+  { id: "sw12",  label: "Access-SW12", icon: "A",  x: 450, y: 470, r: 20, status: "warn",  model: "Catalyst 9200-24T (4F)",     ip: "10.255.0.22",  cpu: 88, mem: 61, uptime: "310d" },
+  { id: "sw13",  label: "Access-SW13", icon: "A",  x: 720, y: 470, r: 20, status: "error", model: "Catalyst 9200-24T (5F)",     ip: "10.255.0.23",  cpu: 0,  mem: 0,  uptime: "down" },
+];
+const LINKS = [
+  { from: "inet",  to: "rtr01", status: "ok" },
+  { from: "rtr01", to: "fw01",  status: "ok" },
+  { from: "rtr01", to: "fw02",  status: "ok" },
+  { from: "fw01",  to: "core1", status: "ok" },
+  { from: "fw02",  to: "core2", status: "ok" },
+  { from: "fw01",  to: "fw02",  status: "ok" },   // HA link
+  { from: "core1", to: "core2", status: "ok" },   // StackWise
+  { from: "core1", to: "sw11",  status: "ok" },
+  { from: "core1", to: "sw12",  status: "ok" },
+  { from: "core2", to: "sw12",  status: "ok" },
+  { from: "core2", to: "sw13",  status: "error" },
+  { from: "core1", to: "sw13",  status: "error" },
+];
+const EVENTS = [
+  { t: "02:14:31", src: "Access-SW13", lv: "error", msg: "応答なし: ICMP timeout（5回連続）。5F全ポート疎通断" },
+  { t: "02:14:28", src: "Core-SW02",   lv: "error", msg: "%LINK-3-UPDOWN: Gi1/0/3 down（→ Access-SW13）" },
+  { t: "02:14:27", src: "Core-SW01",   lv: "error", msg: "%LINK-3-UPDOWN: Gi1/0/3 down（→ Access-SW13）" },
+  { t: "02:11:02", src: "Access-SW12", lv: "warn",  msg: "CPU使用率 88%（しきい値80%超過）プロセス: IP Input" },
+  { t: "01:58:44", src: "FW01",        lv: "info",  msg: "IPsec SA 再確立: 拠点=大阪支社（正常動作）" },
+  { t: "01:30:00", src: "NW-Ops",      lv: "info",  msg: "定期ヘルスチェック完了: 全9ノード応答正常" },
+];
+
+/* ========== SVG構築 ========== */
+const svg = document.getElementById("topo");
+const NS = "http://www.w3.org/2000/svg";
+const nodeById = Object.fromEntries(NODES.map((n) => [n.id, n]));
+const el = (tag, attrs) => {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  return e;
+};
+
+// リンク（ノードより下層に描画）
+LINKS.forEach((lk, i) => {
+  const a = nodeById[lk.from], b = nodeById[lk.to];
+  const path = el("path", {
+    d: `M ${a.x} ${a.y} L ${b.x} ${b.y}`,
+    class: `link ${lk.status}`, id: `lk${i}`,
+  });
+  svg.appendChild(path);
+  if (lk.status === "ok") {
+    // トラフィックフロー: リンク上を往復する光点
+    const dot = el("circle", { r: 2.5, class: "flow" });
+    const anim = el("animateMotion", { dur: `${2.2 + (i % 4) * 0.6}s`, repeatCount: "indefinite" });
+    const mpath = el("mpath", {});
+    mpath.setAttributeNS("http://www.w3.org/1999/xlink", "href", `#lk${i}`);
+    anim.appendChild(mpath); dot.appendChild(anim); svg.appendChild(dot);
+  }
+});
+
+// ノード
+NODES.forEach((n) => {
+  const g = el("g", { class: `node ${n.status}`, "data-id": n.id, tabindex: 0, role: "button",
+    "aria-label": `${n.label} 状態:${{ ok: "稼働", warn: "警告", error: "障害" }[n.status]}` });
+  g.appendChild(el("circle", { class: "halo", cx: n.x, cy: n.y, r: n.r }));
+  g.appendChild(el("circle", { class: "body", cx: n.x, cy: n.y, r: n.r }));
+  const icon = el("text", { class: "icon", x: n.x, y: n.y + 5 });
+  icon.textContent = { ok: n.icon, warn: "▲", error: "✕" }[n.status];
+  g.appendChild(icon);
+  const label = el("text", { class: "label", x: n.x, y: n.y + n.r + 16 });
+  label.textContent = n.label;
+  g.appendChild(label);
+  svg.appendChild(g);
+});
+
+/* ========== サマリ ========== */
+const count = (s) => NODES.filter((n) => n.status === s).length;
+document.getElementById("cntOk").textContent = count("ok");
+document.getElementById("cntWarn").textContent = count("warn");
+document.getElementById("cntError").textContent = count("error");
+
+/* ========== 詳細パネル（ホバー=表示 / クリック=固定） ========== */
+const detail = document.getElementById("detail");
+const mapWrap = document.querySelector(".map-wrap");
+let pinnedId = null;
+
+function barClass(v) { return v >= 85 ? "crit" : v >= 70 ? "high" : ""; }
+function showDetail(n) {
+  const stText = { ok: "稼働", warn: "警告", error: "障害" }[n.status];
+  const stSym = { ok: "●", warn: "▲", error: "✕" }[n.status];
+  detail.innerHTML = `
+    <h3><span class="sym ${n.status}">${stSym}</span>${n.label}<span style="font-size:11px;color:var(--ink-2);font-weight:400">${stText}</span></h3>
+    <div class="model">${n.model}</div>
+    <dl>
+      <dt>管理IP</dt><dd>${n.ip}</dd>
+      <dt>稼働時間</dt><dd>${n.uptime}</dd>
+      <dt>CPU</dt><dd>${n.cpu}%</dd>
+      <div class="bar"><i class="${barClass(n.cpu)}" style="width:${n.cpu}%"></i></div>
+      <dt>メモリ</dt><dd>${n.mem}%</dd>
+      <div class="bar"><i class="${barClass(n.mem)}" style="width:${n.mem}%"></i></div>
+    </dl>
+    <div class="hint">${pinnedId === n.id ? "クリックで固定解除" : "クリックで固定表示"}</div>`;
+  // SVG座標 → 画面座標に変換して配置
+  const rect = mapWrap.getBoundingClientRect();
+  const sx = rect.width / 900, sy = rect.height / 560;
+  const scale = Math.min(sx, sy);
+  const offX = (rect.width - 900 * scale) / 2, offY = (rect.height - 560 * scale) / 2;
+  let px = offX + n.x * scale + 30, py = offY + n.y * scale - 40;
+  px = Math.min(px, rect.width - 280); py = Math.max(10, Math.min(py, rect.height - 240));
+  detail.style.left = `${px}px`; detail.style.top = `${py}px`;
+  detail.classList.add("show");
+}
+function hideDetail() { if (!pinnedId) detail.classList.remove("show"); }
+
+svg.addEventListener("mouseover", (e) => {
+  const g = e.target.closest(".node");
+  if (g && !pinnedId) showDetail(nodeById[g.dataset.id]);
+});
+svg.addEventListener("mouseout", (e) => { if (e.target.closest(".node")) hideDetail(); });
+svg.addEventListener("click", (e) => {
+  const g = e.target.closest(".node");
+  document.querySelectorAll(".node.pinned").forEach((x) => x.classList.remove("pinned"));
+  if (!g) { pinnedId = null; detail.classList.remove("show"); return; }
+  pinnedId = pinnedId === g.dataset.id ? null : g.dataset.id;
+  if (pinnedId) { g.classList.add("pinned"); showDetail(nodeById[pinnedId]); }
+  else detail.classList.remove("show");
+});
+svg.addEventListener("keydown", (e) => {
+  const g = e.target.closest(".node");
+  if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); g.click(); }
+});
+
+/* ========== イベントログ ========== */
+const evList = document.getElementById("evList");
+EVENTS.forEach((ev) => {
+  const div = document.createElement("div");
+  div.className = `ev ${ev.lv}`;
+  div.innerHTML = `<span class="time">${ev.t}</span><span class="src">${ev.src}</span><span class="msg">${ev.msg}</span>`;
+  evList.appendChild(div);
+});
+
+/* ========== 時計 ========== */
+const clock = document.getElementById("clock");
+function tick() {
+  clock.textContent = new Date().toLocaleTimeString("ja-JP", { hour12: false });
+}
+tick(); setInterval(tick, 1000);
+</script>
+</body>
+</html>

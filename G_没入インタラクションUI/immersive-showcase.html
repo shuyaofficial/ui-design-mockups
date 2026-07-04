@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>INC-0621 — あの夜、5Fで何が起きたか</title>
+<style>
+  /* ===== Design Tokens (DESIGN.md ダーク基調 + G限定演出) ===== */
+  :root {
+    --surface: #06090F;
+    --raised: #0B1120;
+    --ink: #E2E8F0;
+    --ink-2: #94A3B8;
+    --ink-3: #475569;
+    --border: #1E293B;
+    --accent: #22D3EE;
+    --error: #EF4444;
+    --ok: #10B981;
+    --warn: #F59E0B;
+    --mono: "SF Mono", Menlo, Consolas, monospace;
+    --sans: "Hiragino Sans", "Noto Sans JP", sans-serif;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: var(--sans); color: var(--ink); background: var(--surface); line-height: 1.8; overflow-x: hidden; }
+
+  /* ===== スクロール進捗 ===== */
+  .scroll-progress {
+    position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 100;
+    background: var(--border);
+  }
+  .scroll-progress i {
+    display: block; height: 100%; width: 100%;
+    background: var(--accent); transform-origin: left; transform: scaleX(0);
+  }
+
+  /* ===== HERO ===== */
+  .hero {
+    position: relative; min-height: 100vh;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 0 8vw; overflow: hidden;
+  }
+  #particles { position: absolute; inset: 0; z-index: 0; }
+  .hero-content { position: relative; z-index: 1; max-width: 900px; }
+  .hero .tag {
+    display: inline-block; padding: 5px 16px; margin-bottom: 28px;
+    font-family: var(--mono); font-size: 12px; letter-spacing: .2em;
+    color: var(--error); border: 1px solid rgba(239,68,68,.4);
+    clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+    background: rgba(239,68,68,.08);
+  }
+  .hero h1 {
+    font-size: clamp(36px, 7vw, 84px); font-weight: 700;
+    letter-spacing: -.02em; line-height: 1.15;
+  }
+  .hero h1 .thin { display: block; font-size: .38em; font-weight: 500; color: var(--ink-2); letter-spacing: .02em; margin-top: 16px; }
+  .hero .accent { color: var(--accent); }
+  .scroll-cue {
+    position: absolute; bottom: 40px; left: 8vw; z-index: 1;
+    display: flex; align-items: center; gap: 12px;
+    font-family: var(--mono); font-size: 11px; letter-spacing: .2em; color: var(--ink-3);
+  }
+  .scroll-cue::after {
+    content: ""; width: 48px; height: 1px; background: var(--ink-3);
+    animation: cue 1.8s var(--ease) infinite;
+    transform-origin: left;
+  }
+  @keyframes cue { 0% { transform: scaleX(0); } 50% { transform: scaleX(1); } 100% { transform: scaleX(0); transform-origin: right; } }
+
+  /* ===== 斜めカット区切り ===== */
+  .cut { height: 12vh; background: var(--raised); clip-path: polygon(0 100%, 100% 0, 100% 100%); }
+  .cut.rev { background: var(--surface); clip-path: polygon(0 0, 100% 100%, 0 100%); }
+
+  /* ===== reveal ===== */
+  .reveal { opacity: 0; transform: translateY(32px); transition: opacity .6s var(--ease), transform .6s var(--ease); }
+  .reveal.in { opacity: 1; transform: none; }
+
+  /* ===== STATS ===== */
+  .stats {
+    background: var(--raised); padding: 10vh 8vw 14vh;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 5vw;
+  }
+  .stat { text-align: left; }
+  .stat .v {
+    font-family: var(--mono); font-size: clamp(44px, 6.5vw, 88px);
+    font-weight: 700; line-height: 1.1; letter-spacing: -.03em;
+    color: var(--accent); font-feature-settings: "tnum";
+  }
+  .stat .v small { font-size: .4em; color: var(--ink-2); margin-left: 2px; }
+  .stat .k { font-size: 14px; font-weight: 600; margin-top: 8px; }
+  .stat .d { font-size: 12.5px; color: var(--ink-3); }
+
+  /* ===== TIMELINE ===== */
+  .timeline-sec { padding: 14vh 8vw; position: relative; }
+  .sec-title { font-size: clamp(24px, 3.4vw, 40px); font-weight: 700; letter-spacing: -.01em; margin-bottom: 10vh; }
+  .sec-title small { display: block; font-family: var(--mono); font-size: 12px; font-weight: 400; letter-spacing: .2em; color: var(--accent); margin-bottom: 12px; }
+  .timeline { position: relative; max-width: 760px; margin: 0 auto; padding-left: 48px; }
+  .tl-line {
+    position: absolute; left: 11px; top: 0; bottom: 0; width: 2px;
+    background: var(--border);
+  }
+  .tl-line i {
+    display: block; width: 100%; height: 100%;
+    background: linear-gradient(var(--accent), var(--error));
+    transform-origin: top; transform: scaleY(0);
+  }
+  .moment { position: relative; padding-bottom: 12vh; }
+  .moment:last-child { padding-bottom: 0; }
+  .moment::before {
+    content: ""; position: absolute; left: -44px; top: 8px;
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--surface); border: 2px solid var(--ink-3);
+    transition: border-color .4s, box-shadow .4s;
+  }
+  .moment.in::before { border-color: var(--accent); box-shadow: 0 0 12px rgba(34,211,238,.6); }
+  .moment.bad.in::before { border-color: var(--error); box-shadow: 0 0 12px rgba(239,68,68,.6); }
+  .moment.good.in::before { border-color: var(--ok); box-shadow: 0 0 12px rgba(16,185,129,.6); }
+  .moment .time {
+    font-family: var(--mono); font-size: clamp(20px, 2.6vw, 30px); font-weight: 700;
+    letter-spacing: .02em; color: var(--accent);
+  }
+  .moment.bad .time { color: var(--error); }
+  .moment.good .time { color: var(--ok); }
+  .moment h3 { font-size: clamp(17px, 2.2vw, 24px); font-weight: 600; margin: 6px 0 10px; }
+  .moment p { font-size: clamp(14px, 1.6vw, 16px); color: var(--ink-2); max-width: 60ch; }
+  .moment .term {
+    margin-top: 16px; padding: 14px 18px; max-width: 560px;
+    font-family: var(--mono); font-size: 12.5px; line-height: 1.7;
+    color: var(--ink-2); background: #020617;
+    border: 1px solid var(--border); border-left: 2px solid var(--accent);
+  }
+  .moment.bad .term { border-left-color: var(--error); }
+  .moment .term .err { color: var(--error); }
+  .moment .term .okc { color: var(--ok); }
+
+  /* ===== LESSON ===== */
+  .lesson { background: var(--raised); padding: 14vh 8vw; }
+  .lesson-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; max-width: 1100px; }
+  .lesson-card {
+    padding: 28px; background: var(--surface);
+    border: 1px solid var(--border);
+    clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 0 100%);
+    transition: transform .18s var(--ease), border-color .18s var(--ease), box-shadow .18s var(--ease);
+  }
+  .lesson-card:hover {
+    transform: translateY(-4px); border-color: var(--accent);
+    box-shadow: 0 0 24px rgba(34,211,238,.12);
+  }
+  .lesson-card .no { font-family: var(--mono); font-size: 13px; color: var(--accent); letter-spacing: .1em; }
+  .lesson-card h3 { font-size: 17px; font-weight: 600; margin: 10px 0 8px; }
+  .lesson-card p { font-size: 13.5px; color: var(--ink-2); }
+
+  /* ===== FOOTER ===== */
+  footer { padding: 12vh 8vw; text-align: center; }
+  footer .msg { font-size: clamp(18px, 2.6vw, 28px); font-weight: 600; line-height: 1.6; }
+  footer .msg .accent { color: var(--accent); }
+  footer .note { margin-top: 24px; font-size: 12.5px; color: var(--ink-3); }
+
+  @media (max-width: 768px) {
+    .stats, .lesson-grid { grid-template-columns: 1fr; gap: 6vh; }
+    .lesson-grid { gap: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #particles, .scroll-cue::after { display: none; animation: none; }
+    .reveal { opacity: 1; transform: none; transition: none; }
+    .tl-line i { transform: none !important; }
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="scroll-progress" aria-hidden="true"><i id="progressBar"></i></div>
+
+<!-- ===== HERO ===== -->
+<header class="hero">
+  <canvas id="particles" aria-hidden="true"></canvas>
+  <div class="hero-content">
+    <span class="tag">INCIDENT REPORT — INC-0621</span>
+    <h1>あの夜、<span class="accent">5F</span>で<br>何が起きたか。
+      <span class="thin">2026年6月21日 02:14 — フロアスイッチ電源障害の記録</span>
+    </h1>
+  </div>
+  <div class="scroll-cue">SCROLL</div>
+</header>
+
+<div class="cut"></div>
+
+<!-- ===== STATS ===== -->
+<section class="stats" aria-label="インシデント概要">
+  <div class="stat reveal"><div class="v" data-count="178"><span class="n">0</span><small>分</small></div><div class="k">サービス断時間</div><div class="d">02:14 検知 → 05:12 復旧</div></div>
+  <div class="stat reveal"><div class="v" data-count="42"><span class="n">0</span><small>人</small></div><div class="k">影響ユーザー</div><div class="d">5F 有線接続の全端末</div></div>
+  <div class="stat reveal"><div class="v" data-count="1"><span class="n">0</span><small>台</small></div><div class="k">交換機器</div><div class="d">Access-SW13 電源ユニット</div></div>
+</section>
+
+<div class="cut rev"></div>
+
+<!-- ===== TIMELINE ===== -->
+<section class="timeline-sec" aria-label="対応の時系列">
+  <h2 class="sec-title reveal"><small>TIMELINE</small>復旧までの178分</h2>
+  <div class="timeline">
+    <div class="tl-line" aria-hidden="true"><i id="tlFill"></i></div>
+
+    <article class="moment bad reveal">
+      <div class="time">02:14</div>
+      <h3>監視が沈黙を検知した</h3>
+      <p>Zabbixが Access-SW13 のICMP応答途絶を検知。同時にCore-SW01/02の対向ポートがlinkdownを記録。夜間オンコールの田中に自動発報。</p>
+      <div class="term">02:14:28 Core-SW02 %LINK-3-UPDOWN: Gi1/0/3, changed state to <span class="err">down</span><br>02:14:31 zabbix: Access-SW13 — <span class="err">ICMP timeout (5/5)</span></div>
+    </article>
+
+    <article class="moment reveal">
+      <div class="time">02:20</div>
+      <h3>リモート切り分け — 電源か、筐体か</h3>
+      <p>SSH不可・コンソールサーバ経由も応答なし。両アップリンクが同時に落ちていることから、リンク障害ではなく機器全体の停止と判断。現地確認を決定。</p>
+    </article>
+
+    <article class="moment reveal">
+      <div class="time">03:05</div>
+      <h3>現地到着 — 電源LEDは消えていた</h3>
+      <p>5F EPS室で状況確認。筐体の電源LED消灯、電源ユニットから焦げ臭。<b>単一電源構成</b>だったため、ユニット故障がそのまま全停止に直結していた。</p>
+      <div class="term">目視: PSU status LED <span class="err">消灯</span> / FAN停止 / 筐体温度 正常<br>判断: PSU単体故障。予備機のPSUと交換して復旧を試みる</div>
+    </article>
+
+    <article class="moment reveal">
+      <div class="time">04:30</div>
+      <h3>予備ユニットへ交換、起動</h3>
+      <p>倉庫の予備機からPSUを転用して交換。起動後、コンフィグ・ポート状態が障害前と一致することをペアで確認。</p>
+      <div class="term">04:47 Access-SW13 <span class="okc">System restarted</span><br>04:52 show interfaces status — 全ポート <span class="okc">connected</span> (障害前と一致)</div>
+    </article>
+
+    <article class="moment good reveal">
+      <div class="time">05:12</div>
+      <h3>全端末の疎通を確認 — 復旧宣言</h3>
+      <p>Core側リンクアップ、5F全セグメントの疎通確認、監視の正常化を確認して復旧を宣言。始業前にユーザー影響なしで収束した。</p>
+    </article>
+  </div>
+</section>
+
+<div class="cut"></div>
+
+<!-- ===== LESSONS ===== -->
+<section class="lesson" aria-label="この障害が残したもの">
+  <h2 class="sec-title reveal"><small>LESSONS LEARNED</small>178分が教えてくれたこと</h2>
+  <div class="lesson-grid">
+    <div class="lesson-card reveal">
+      <div class="no">01</div>
+      <h3>単一電源は時限爆弾</h3>
+      <p>全フロアスイッチのRPS（冗長電源）導入を起票。コストと断時間を並べれば判断は自明だった。</p>
+    </div>
+    <div class="lesson-card reveal">
+      <div class="no">02</div>
+      <h3>「両リンク同時down」は機器死</h3>
+      <p>切り分けの分岐を手順書化。リンク片系downと全系downで初動を変える判断表を追加した。</p>
+    </div>
+    <div class="lesson-card reveal">
+      <div class="no">03</div>
+      <h3>予備機は「部品箱」でもある</h3>
+      <p>PSU転用が復旧を45分早めた。予備機の保管部品リストを台帳（NW-Ledger）に追加した。</p>
+    </div>
+  </div>
+</section>
+
+<div class="cut rev"></div>
+
+<footer>
+  <p class="msg reveal">障害は<span class="accent">物語</span>として残すと、<br>次の誰かの判断を速くする。</p>
+  <p class="note reveal">この演出は教育・振り返り用。日常の監視・手順書には使わない（→ 考察.md）</p>
+</footer>
+
+<script>
+"use strict";
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ===== スクロール進捗 + タイムライン伸長 ===== */
+const progressBar = document.getElementById("progressBar");
+const tlFill = document.getElementById("tlFill");
+const tlSec = document.querySelector(".timeline");
+function onScroll() {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  progressBar.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
+  if (!reduced) {
+    const r = tlSec.getBoundingClientRect();
+    const passed = Math.min(1, Math.max(0, (innerHeight * 0.7 - r.top) / r.height));
+    tlFill.style.transform = `scaleY(${passed})`;
+  }
+}
+addEventListener("scroll", onScroll, { passive: true });
+onScroll();
+
+/* ===== reveal（段階的開示） ===== */
+const revealables = [...document.querySelectorAll(".reveal, .moment")];
+function reveal(el) {
+  if (el.classList.contains("in")) return;
+  el.classList.add("in");
+  io.unobserve(el);
+  // 数字カウントアップ
+  const counter = el.querySelector("[data-count]");
+  if (!counter || counter.dataset.done) return;
+  counter.dataset.done = "1";
+  const n = counter.querySelector(".n");
+  const target = Number(counter.dataset.count);
+  if (reduced) { n.textContent = target; return; }
+  const t0 = performance.now(), DUR = 1200;
+  (function step(t) {
+    const p = Math.min(1, (t - t0) / DUR);
+    n.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
+    if (p < 1) requestAnimationFrame(step);
+  })(t0);
+}
+const io = new IntersectionObserver((entries) => {
+  entries.forEach((e) => { if (e.isIntersecting) reveal(e.target); });
+}, { threshold: 0.25 });
+revealables.forEach((el) => io.observe(el));
+// 瞬間ジャンプ等でビューポートより上に通過済みの要素は即時表示する
+function revealPassed() {
+  revealables.forEach((el) => {
+    if (!el.classList.contains("in") && el.getBoundingClientRect().bottom < 0) reveal(el);
+  });
+}
+addEventListener("scroll", revealPassed, { passive: true });
+revealPassed();
+
+/* ===== ヒーローのパーティクル（G限定・ヒーロー内のみ・軽量） ===== */
+if (!reduced) {
+  const canvas = document.getElementById("particles");
+  const ctx = canvas.getContext("2d");
+  let W, H, pts = [];
+  const N = 45, LINK = 130;
+  function resize() {
+    W = canvas.width = canvas.offsetWidth;
+    H = canvas.height = canvas.offsetHeight;
+  }
+  resize();
+  addEventListener("resize", resize);
+  for (let i = 0; i < N; i++) {
+    pts.push({ x: Math.random() * 2000, y: Math.random() * 1200, vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35 });
+  }
+  function frame() {
+    // 画面外なら描画停止（省電力）
+    if (canvas.getBoundingClientRect().bottom > 0) {
+      ctx.clearRect(0, 0, W, H);
+      pts.forEach((p) => {
+        p.x += p.vx; p.y += p.vy;
+        if (p.x < 0 || p.x > W) p.vx *= -1;
+        if (p.y < 0 || p.y > H) p.vy *= -1;
+        ctx.fillStyle = "rgba(34,211,238,.45)";
+        ctx.fillRect(p.x - 1, p.y - 1, 2, 2);
+      });
+      for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
+        const a = pts[i], b = pts[j];
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (d < LINK) {
+          ctx.strokeStyle = `rgba(34,211,238,${(1 - d / LINK) * .14})`;
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

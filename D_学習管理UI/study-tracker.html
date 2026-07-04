@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>学習トラッカー | CCNP ENCOR</title>
+<style>
+  /* ===== Design Tokens (DESIGN.md準拠) ===== */
+  :root {
+    --surface: #FAFAF9;
+    --raised: #FFFFFF;
+    --ink: #1C1917;
+    --ink-2: #57534E;
+    --ink-3: #A8A29E;
+    --border: #E7E5E4;
+    --accent: #16A34A;
+    --accent-soft: #F0FDF4;
+    --warn: #F59E0B;
+    --mono: "SF Mono", Menlo, Consolas, monospace;
+    --sans: "Hiragino Sans", "Noto Sans JP", sans-serif;
+    --r-sm: 6px; --r-md: 10px; --r-full: 999px;
+    --shadow-1: 0 1px 3px rgba(0,0,0,.06);
+    --shadow-2: 0 8px 30px rgba(0,0,0,.10);
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: var(--sans); font-size: 14px; line-height: 1.7;
+    color: var(--ink); background: var(--surface);
+  }
+  .container { max-width: 960px; margin: 0 auto; padding: 0 24px 96px; }
+
+  /* ===== ヘッダ: カウントダウン ===== */
+  .hero {
+    display: flex; align-items: center; gap: 32px;
+    padding: 48px 0 40px; flex-wrap: wrap;
+  }
+  .hero-left { flex: 1; min-width: 240px; }
+  .hero .goal { font-size: 13px; font-weight: 600; color: var(--accent); letter-spacing: .04em; }
+  h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; line-height: 1.3; margin: 4px 0 2px; }
+  .hero .date { font-size: 13px; color: var(--ink-3); }
+  .countdown { text-align: right; }
+  .countdown .num {
+    font-family: var(--mono); font-size: 64px; font-weight: 700;
+    line-height: 1; letter-spacing: -.03em; font-feature-settings: "tnum";
+  }
+  .countdown .num.soon { color: var(--warn); }
+  .countdown .label { font-size: 13px; color: var(--ink-2); }
+  .streak {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 18px; border-radius: var(--r-md);
+    background: var(--accent-soft); color: #14532D;
+  }
+  .streak .flame {
+    width: 30px; height: 30px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--accent); color: #fff;
+    font-family: var(--mono); font-weight: 700; font-size: 13px;
+  }
+  .streak b { font-size: 15px; }
+  .streak small { display: block; font-size: 11px; color: #166534; }
+
+  /* ===== カードグリッド ===== */
+  .grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 20px; }
+  .grid > * { min-width: 0; } /* ヒートマップ等の幅広内容がグリッド幅を押し広げないように */
+  .card {
+    background: var(--raised); border-radius: var(--r-md);
+    padding: 24px; box-shadow: var(--shadow-1);
+  }
+  .card h2 { font-size: 15px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: baseline; gap: 10px; }
+  .card h2 small { font-size: 11px; font-weight: 500; color: var(--ink-3); }
+  .full { grid-column: 1 / -1; }
+
+  /* ---- 今日のタスク ---- */
+  .task {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 12px; margin: 0 -12px; border-radius: var(--r-sm);
+    cursor: pointer; transition: background .12s var(--ease);
+  }
+  .task:hover { background: #FAFAF9; }
+  .task input { display: none; }
+  .task .box {
+    width: 20px; height: 20px; flex-shrink: 0;
+    border: 2px solid var(--ink-3); border-radius: var(--r-sm);
+    display: grid; place-items: center;
+    color: transparent; font-size: 12px; font-weight: 700;
+    transition: all .2s var(--ease);
+  }
+  .task input:checked + .box {
+    background: var(--accent); border-color: var(--accent); color: #fff;
+    animation: pop .25s var(--ease);
+  }
+  @keyframes pop { 50% { transform: scale(1.25); } }
+  .task .body { flex: 1; }
+  .task .name { font-size: 14px; font-weight: 500; transition: color .2s; }
+  .task .meta { font-size: 11.5px; color: var(--ink-3); }
+  .task input:checked ~ .body .name { color: var(--ink-3); text-decoration: line-through; }
+  .task .min { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+  .today-progress { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .today-progress .track { flex: 1; height: 6px; background: #EFEEEC; border-radius: var(--r-full); overflow: hidden; }
+  .today-progress .fill { display: block; height: 100%; width: 0; background: var(--accent); border-radius: var(--r-full); transition: width .4s var(--ease); }
+  .today-progress .txt { font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
+
+  /* ---- 分野別進捗リング ---- */
+  .rings { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+  .ring { text-align: center; }
+  .ring svg { width: 72px; height: 72px; transform: rotate(-90deg); }
+  .ring .bg { fill: none; stroke: #EFEEEC; stroke-width: 6; }
+  .ring .fg {
+    fill: none; stroke: var(--accent); stroke-width: 6; stroke-linecap: round;
+    transition: stroke-dashoffset 1s var(--ease);
+  }
+  .ring .fg.low { stroke: var(--warn); }
+  .ring .pct { font-family: var(--mono); font-size: 14px; font-weight: 600; margin-top: -46px; margin-bottom: 24px; }
+  .ring .name { font-size: 11.5px; color: var(--ink-2); line-height: 1.4; }
+
+  /* ---- ヒートマップ ---- */
+  .heatmap-scroll { overflow-x: auto; padding-bottom: 4px; }
+  .heatmap { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 13px); gap: 3px; width: max-content; }
+  .cell {
+    width: 13px; height: 13px; border-radius: 3px; background: #EFEEEC;
+    transition: transform .1s var(--ease);
+  }
+  .cell:hover { transform: scale(1.3); }
+  .cell.l1 { background: #BBF7D0; }
+  .cell.l2 { background: #4ADE80; }
+  .cell.l3 { background: #16A34A; }
+  .cell.l4 { background: #14532D; }
+  .heat-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; font-size: 11px; color: var(--ink-3); }
+  .heat-foot .cell { cursor: default; }
+  .heat-foot .cell:hover { transform: none; }
+  .heat-summary { margin-left: auto; font-size: 12px; color: var(--ink-2); }
+  .heat-summary b { font-family: var(--mono); color: var(--ink); }
+
+  .tooltip {
+    position: fixed; z-index: 10; padding: 5px 10px;
+    font-size: 11px; color: #fff; background: var(--ink);
+    border-radius: var(--r-sm); pointer-events: none; opacity: 0;
+    transition: opacity .1s; white-space: nowrap;
+  }
+  .tooltip.show { opacity: 1; }
+
+  @media (max-width: 720px) {
+    .grid { grid-template-columns: 1fr; }
+    .countdown .num { font-size: 48px; }
+    .hero { gap: 20px; padding-top: 32px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header class="hero">
+    <div class="hero-left">
+      <div class="goal">GOAL</div>
+      <h1>CCNP ENCOR 350-401</h1>
+      <div class="date">受験日 <span id="examDateLabel"></span></div>
+    </div>
+    <div class="streak" role="status">
+      <span class="flame" id="streakNum">0</span>
+      <div><b id="streakDays">0日</b> 連続<small>昨日までの学習ストリーク</small></div>
+    </div>
+    <div class="countdown">
+      <div class="num" id="daysLeft">--</div>
+      <div class="label">試験まであと（日）</div>
+    </div>
+  </header>
+
+  <div class="grid">
+
+    <!-- 今日のタスク -->
+    <section class="card" aria-label="今日の学習タスク">
+      <h2>今日の学習<small id="todayLabel"></small></h2>
+      <div id="taskList"></div>
+      <div class="today-progress">
+        <span class="track"><span class="fill" id="todayFill"></span></span>
+        <span class="txt" id="todayTxt">0 / 0</span>
+      </div>
+    </section>
+
+    <!-- 分野別進捗 -->
+    <section class="card" aria-label="分野別進捗">
+      <h2>分野別進捗<small>公式出題比率ベース</small></h2>
+      <div class="rings" id="rings"></div>
+    </section>
+
+    <!-- ヒートマップ -->
+    <section class="card full" aria-label="学習の継続状況">
+      <h2>学習の記録<small>直近20週</small></h2>
+      <div class="heatmap-scroll"><div class="heatmap" id="heatmap"></div></div>
+      <div class="heat-foot">
+        少ない
+        <span class="cell"></span><span class="cell l1"></span><span class="cell l2"></span><span class="cell l3"></span><span class="cell l4"></span>
+        多い
+        <span class="heat-summary">この20週の学習: <b id="totalHours">0</b> 時間 / 学習日 <b id="totalDays">0</b> 日</span>
+      </div>
+    </section>
+  </div>
+</div>
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+"use strict";
+/* =========================================================
+   ダミーデータ — 実運用では学習記録(JSON/CSV)に差し替える
+   ========================================================= */
+const EXAM_DATE = new Date();
+EXAM_DATE.setDate(EXAM_DATE.getDate() + 47); // デモ用: 47日後を受験日とする
+
+const TASKS = [
+  { name: "OSPF・EIGRPの再配送を復習", meta: "アーキテクチャ / 教科書 ch.8", min: 40 },
+  { name: "ENCOR模試 セクション3（25問）", meta: "模試2周目", min: 50 },
+  { name: "SD-Access ラボ構築", meta: "clab / テーマ22", min: 60 },
+  { name: "昨日の間違いノート見直し", meta: "アウトプット", min: 15 },
+];
+const DOMAINS = [
+  { name: "アーキテクチャ", pct: 80 },
+  { name: "仮想化", pct: 45 },
+  { name: "インフラ", pct: 62 },
+  { name: "セキュリティ", pct: 30 },
+  { name: "自動化", pct: 55 },
+];
+const WEEKS = 20;
+const STREAK = 12; // 連続学習日数
+
+/* ========== カウントダウン ========== */
+const msDay = 86400000;
+const today = new Date(); today.setHours(0, 0, 0, 0);
+const left = Math.max(0, Math.round((EXAM_DATE - today) / msDay));
+const daysLeftEl = document.getElementById("daysLeft");
+daysLeftEl.textContent = left;
+if (left <= 14) daysLeftEl.classList.add("soon");
+document.getElementById("examDateLabel").textContent =
+  EXAM_DATE.toLocaleDateString("ja-JP", { year: "numeric", month: "long", day: "numeric", weekday: "short" });
+document.getElementById("todayLabel").textContent =
+  today.toLocaleDateString("ja-JP", { month: "long", day: "numeric", weekday: "short" });
+document.getElementById("streakNum").textContent = STREAK;
+document.getElementById("streakDays").textContent = `${STREAK}日`;
+
+/* ========== 今日のタスク ========== */
+const taskList = document.getElementById("taskList");
+TASKS.forEach((t, i) => {
+  const label = document.createElement("label");
+  label.className = "task";
+  label.innerHTML = `
+    <input type="checkbox" data-i="${i}">
+    <span class="box">✓</span>
+    <span class="body"><span class="name">${t.name}</span><br><span class="meta">${t.meta}</span></span>
+    <span class="min">${t.min}分</span>`;
+  taskList.appendChild(label);
+});
+function renderToday() {
+  const done = taskList.querySelectorAll("input:checked").length;
+  document.getElementById("todayFill").style.width = `${(done / TASKS.length) * 100}%`;
+  document.getElementById("todayTxt").textContent = `${done} / ${TASKS.length}`;
+}
+taskList.addEventListener("change", renderToday);
+renderToday();
+
+/* ========== 分野別リング ========== */
+const R = 30, CIRC = 2 * Math.PI * R;
+document.getElementById("rings").innerHTML = DOMAINS.map((d) => `
+  <div class="ring">
+    <svg viewBox="0 0 72 72" role="img" aria-label="${d.name} ${d.pct}%">
+      <circle class="bg" cx="36" cy="36" r="${R}"/>
+      <circle class="fg ${d.pct < 40 ? "low" : ""}" cx="36" cy="36" r="${R}"
+        stroke-dasharray="${CIRC}" stroke-dashoffset="${CIRC}" data-target="${CIRC * (1 - d.pct / 100)}"/>
+    </svg>
+    <div class="pct">${d.pct}%</div>
+    <div class="name">${d.name}</div>
+  </div>`).join("");
+requestAnimationFrame(() =>
+  document.querySelectorAll(".ring .fg").forEach((c) => { c.style.strokeDashoffset = c.dataset.target; }));
+
+/* ========== ヒートマップ（決定的な擬似乱数で20週分を生成） ========== */
+let seed = 42;
+const rand = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+const heatmap = document.getElementById("heatmap");
+const tooltip = document.getElementById("tooltip");
+const start = new Date(today); start.setDate(start.getDate() - (WEEKS * 7 - 1));
+let totalH = 0, totalD = 0;
+for (let i = 0; i < WEEKS * 7; i++) {
+  const d = new Date(start); d.setDate(start.getDate() + i);
+  const isFuture = d > today;
+  // 週末は学習時間が多め、直近2週間は連続学習中という設定
+  const recent = (today - d) / msDay < STREAK;
+  let hours = 0;
+  if (!isFuture) {
+    const base = rand();
+    if (recent || base > 0.32) hours = Math.round((base * (d.getDay() % 6 === 0 ? 4 : 2.2) + (recent ? 0.8 : 0)) * 2) / 2;
+  }
+  if (hours > 0) { totalH += hours; totalD++; }
+  const lv = hours === 0 ? 0 : hours < 1 ? 1 : hours < 2 ? 2 : hours < 3.5 ? 3 : 4;
+  const cell = document.createElement("span");
+  cell.className = `cell${lv ? " l" + lv : ""}`;
+  if (!isFuture) {
+    cell.dataset.tip = `${d.toLocaleDateString("ja-JP", { month: "numeric", day: "numeric" })} — ${hours > 0 ? hours + "時間" : "学習なし"}`;
+  } else { cell.style.visibility = "hidden"; }
+  heatmap.appendChild(cell);
+}
+document.getElementById("totalHours").textContent = Math.round(totalH);
+document.getElementById("totalDays").textContent = totalD;
+
+heatmap.addEventListener("mouseover", (e) => {
+  if (!e.target.dataset.tip) return;
+  tooltip.textContent = e.target.dataset.tip;
+  const r = e.target.getBoundingClientRect();
+  tooltip.style.left = `${r.left + r.width / 2 - tooltip.offsetWidth / 2}px`;
+  tooltip.style.top = `${r.top - 32}px`;
+  tooltip.classList.add("show");
+});
+heatmap.addEventListener("mouseout", () => tooltip.classList.remove("show"));
+</script>
+</body>
+</html>

@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IPアドレス管理台帳 10.1.10.0/24 | NW-Ledger</title>
+<style>
+  /* ===== Design Tokens (DESIGN.md準拠) ===== */
+  :root {
+    --surface: #FAFAF9;
+    --raised: #FFFFFF;
+    --ink: #1C1917;
+    --ink-2: #57534E;
+    --ink-3: #A8A29E;
+    --border: #E7E5E4;
+    --accent: #2563EB;
+    --accent-soft: #EFF6FF;
+    --ok: #10B981;
+    --warn: #F59E0B;
+    --mono: "SF Mono", Menlo, Consolas, monospace;
+    --sans: "Hiragino Sans", "Noto Sans JP", sans-serif;
+    --r-sm: 6px; --r-md: 10px; --r-full: 999px;
+    --shadow-1: 0 1px 3px rgba(0,0,0,.06);
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: var(--sans); font-size: 14px; line-height: 1.6; color: var(--ink); background: var(--surface); }
+  .container { max-width: 1200px; margin: 0 auto; padding: 0 24px 80px; }
+
+  .page-head { display: flex; align-items: flex-end; gap: 16px; padding: 40px 0 24px; flex-wrap: wrap; }
+  h1 { font-size: 24px; font-weight: 700; letter-spacing: -.01em; }
+  h1 .mono { font-size: 18px; color: var(--ink-2); }
+  .subtitle { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+  .export {
+    margin-left: auto; padding: 8px 16px;
+    font: inherit; font-size: 13px; font-weight: 600;
+    color: #fff; background: var(--ink); border: none; border-radius: var(--r-sm);
+    cursor: pointer; transition: transform .12s var(--ease), background .12s;
+  }
+  .export:hover { background: #000; transform: translateY(-1px); }
+
+  /* ===== グラフ ===== */
+  .charts { display: grid; grid-template-columns: 300px 1fr; gap: 20px; margin-bottom: 24px; }
+  .chart-card { background: var(--raised); border-radius: var(--r-md); padding: 20px 24px; box-shadow: var(--shadow-1); }
+  .chart-card h2 { font-size: 13px; font-weight: 600; color: var(--ink-2); margin-bottom: 12px; }
+  .donut-wrap { display: flex; align-items: center; gap: 20px; }
+  .donut-wrap svg { width: 120px; height: 120px; flex-shrink: 0; }
+  .donut-legend { font-size: 12.5px; display: grid; gap: 4px; }
+  .donut-legend span { display: flex; align-items: center; gap: 8px; color: var(--ink-2); }
+  .donut-legend i { width: 10px; height: 10px; border-radius: 3px; }
+  .donut-legend b { font-family: var(--mono); margin-left: auto; padding-left: 12px; }
+  .donut-center { font-family: var(--mono); font-weight: 700; font-size: 20px; text-anchor: middle; fill: var(--ink); }
+  .donut-center-label { font-size: 8px; text-anchor: middle; fill: var(--ink-3); }
+  #vlanChart { width: 100%; height: 140px; display: block; }
+  .vbar { fill: var(--accent); opacity: .85; transition: opacity .12s; }
+  .vbar:hover { opacity: 1; }
+  .vbar-bg { fill: #EFEEEC; }
+  .vlabel { font-size: 11px; fill: var(--ink-2); font-family: var(--sans); }
+  .vval { font-size: 11px; fill: var(--ink-2); font-family: var(--mono); text-anchor: end; }
+
+  /* ===== ツールバー ===== */
+  .toolbar { display: flex; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  .toolbar input[type="search"] {
+    flex: 1; min-width: 200px; max-width: 340px; height: 36px; padding: 0 12px;
+    font: inherit; font-size: 13px;
+    border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--raised);
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .toolbar input[type="search"]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .seg { display: inline-flex; background: #EFEEEC; border-radius: var(--r-sm); padding: 3px; }
+  .seg button {
+    padding: 5px 14px; font: inherit; font-size: 12.5px; font-weight: 500;
+    color: var(--ink-2); background: none; border: none; border-radius: 4px; cursor: pointer;
+    transition: all .15s var(--ease);
+  }
+  .seg button.on { background: var(--raised); color: var(--ink); box-shadow: var(--shadow-1); font-weight: 600; }
+
+  /* ===== グリッド ===== */
+  .grid-card { background: var(--raised); border-radius: var(--r-md); box-shadow: var(--shadow-1); overflow: hidden; }
+  .grid-scroll { max-height: 480px; overflow: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th {
+    position: sticky; top: 0; z-index: 2;
+    padding: 10px 14px; text-align: left; white-space: nowrap;
+    font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase;
+    color: var(--ink-3); background: var(--raised);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer; user-select: none;
+  }
+  thead th:hover { color: var(--ink); }
+  thead th .arrow { font-size: 9px; margin-left: 4px; opacity: 0; }
+  thead th.sorted { color: var(--accent); }
+  thead th.sorted .arrow { opacity: 1; }
+  tbody td { padding: 9px 14px; border-bottom: 1px solid #F5F5F4; white-space: nowrap; }
+  tbody tr:hover { background: #FAFAF9; }
+  tbody tr:last-child td { border-bottom: none; }
+  .mono { font-family: var(--mono); font-size: 12.5px; font-feature-settings: "tnum"; }
+  .num { text-align: right; }
+
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; font-size: 11.5px; font-weight: 600; border-radius: var(--r-full); }
+  .pill::before { content: "●"; font-size: 8px; }
+  .pill.used { color: #1E40AF; background: var(--accent-soft); }
+  .pill.reserved { color: #92400E; background: #FFFBEB; }
+  .pill.free { color: #57534E; background: #F5F5F4; }
+  .pill.free::before { content: "○"; }
+
+  td.editable { cursor: text; }
+  td.editable:hover::after { content: " ✎"; color: var(--ink-3); font-size: 11px; }
+  td.editable input {
+    width: 100%; font: inherit; font-size: 13px; padding: 2px 6px; margin: -3px 0;
+    border: 1.5px solid var(--accent); border-radius: 4px; outline: none; background: var(--accent-soft);
+  }
+
+  /* ===== ステータスバー ===== */
+  .statusbar {
+    display: flex; gap: 20px; padding: 10px 16px;
+    font-size: 12px; color: var(--ink-2);
+    border-top: 1px solid var(--border); background: #FCFCFB;
+  }
+  .statusbar b { font-family: var(--mono); color: var(--ink); }
+  .statusbar .saved { margin-left: auto; color: var(--ok); opacity: 0; transition: opacity .2s; }
+  .statusbar .saved.show { opacity: 1; }
+
+  @media (max-width: 860px) {
+    .charts { grid-template-columns: 1fr; }
+    .col-hide-sm { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header class="page-head">
+    <div>
+      <h1>IPアドレス管理台帳 <span class="mono">10.1.10.0/24</span></h1>
+      <div class="subtitle">サーバセグメント（VLAN 10）/ 最終更新 2026-07-01 / 管理: NW-G</div>
+    </div>
+    <button class="export" id="exportBtn">CSVエクスポート</button>
+  </header>
+
+  <!-- ===== グラフ ===== -->
+  <div class="charts">
+    <section class="chart-card" aria-label="使用状況の内訳">
+      <h2>使用状況</h2>
+      <div class="donut-wrap">
+        <svg id="donut" viewBox="0 0 100 100" role="img" aria-label="IP使用状況の円グラフ"></svg>
+        <div class="donut-legend" id="donutLegend"></div>
+      </div>
+    </section>
+    <section class="chart-card" aria-label="用途別の使用数">
+      <h2>用途別の使用数</h2>
+      <svg id="vlanChart" viewBox="0 0 700 140" preserveAspectRatio="none" role="img" aria-label="用途別使用数の棒グラフ"></svg>
+    </section>
+  </div>
+
+  <!-- ===== ツールバー ===== -->
+  <div class="toolbar">
+    <input type="search" id="searchBox" placeholder="IP・ホスト名・担当で検索…" aria-label="台帳内検索">
+    <div class="seg" id="stSeg" role="tablist" aria-label="状態で絞り込み">
+      <button class="on" data-st="all">すべて</button>
+      <button data-st="used">使用中</button>
+      <button data-st="reserved">予約</button>
+      <button data-st="free">空き</button>
+    </div>
+  </div>
+
+  <!-- ===== グリッド ===== -->
+  <div class="grid-card">
+    <div class="grid-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th data-key="ip" data-type="ip">IPアドレス<span class="arrow">▲</span></th>
+            <th data-key="host">ホスト名<span class="arrow">▲</span></th>
+            <th data-key="status">状態<span class="arrow">▲</span></th>
+            <th data-key="use" class="col-hide-sm">用途<span class="arrow">▲</span></th>
+            <th data-key="owner">担当<span class="arrow">▲</span></th>
+            <th data-key="note" class="col-hide-sm">備考（ダブルクリックで編集）<span class="arrow">▲</span></th>
+            <th data-key="updated" class="num col-hide-sm">更新日<span class="arrow">▲</span></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="statusbar">
+      <span>表示 <b id="cntShow">0</b> 件</span>
+      <span>使用中 <b id="cntUsed">0</b></span>
+      <span>予約 <b id="cntRes">0</b></span>
+      <span>空き <b id="cntFree">0</b></span>
+      <span class="saved" id="savedMsg">✓ 変更を保存しました（ブラウザ内）</span>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* =========================================================
+   ダミーデータ — 実運用ではこの配列をCSV/API由来に差し替える
+   ========================================================= */
+const ROWS = [
+  { ip: "10.1.10.1",   host: "gw-vlan10",    status: "used",     use: "GW(VRRP VIP)",  owner: "NW-G",  note: "仮想IP。実体はCore-SW01/02", updated: "2025-11-02" },
+  { ip: "10.1.10.11",  host: "esxi01",       status: "used",     use: "仮想基盤",       owner: "基盤G", note: "vmnic0 / Gi1/0/10接続",     updated: "2026-06-28" },
+  { ip: "10.1.10.12",  host: "esxi02",       status: "used",     use: "仮想基盤",       owner: "基盤G", note: "",                          updated: "2026-06-28" },
+  { ip: "10.1.10.21",  host: "dc01",         status: "used",     use: "AD/DNS",        owner: "基盤G", note: "プライマリDC",               updated: "2025-08-14" },
+  { ip: "10.1.10.22",  host: "dc02",         status: "used",     use: "AD/DNS",        owner: "基盤G", note: "セカンダリDC",               updated: "2025-08-14" },
+  { ip: "10.1.10.31",  host: "file01",       status: "used",     use: "ファイルサーバ", owner: "基盤G", note: "",                          updated: "2025-09-01" },
+  { ip: "10.1.10.41",  host: "zabbix01",     status: "used",     use: "監視",          owner: "NW-G",  note: "監視サーバ本体",             updated: "2026-01-20" },
+  { ip: "10.1.10.42",  host: "syslog01",     status: "used",     use: "監視",          owner: "NW-G",  note: "ログ集約(10.255.0.150のNAT先)", updated: "2026-01-20" },
+  { ip: "10.1.10.51",  host: "app01",        status: "used",     use: "業務AP",        owner: "開発G", note: "勤怠システム",               updated: "2026-03-11" },
+  { ip: "10.1.10.52",  host: "app02",        status: "used",     use: "業務AP",        owner: "開発G", note: "経費精算",                   updated: "2026-03-11" },
+  { ip: "10.1.10.53",  host: "(予約)",       status: "reserved", use: "業務AP",        owner: "開発G", note: "新人事システム用に確保",       updated: "2026-06-15" },
+  { ip: "10.1.10.54",  host: "(予約)",       status: "reserved", use: "業務AP",        owner: "開発G", note: "同上・冗長系",               updated: "2026-06-15" },
+  { ip: "10.1.10.61",  host: "db01",         status: "used",     use: "DB",            owner: "開発G", note: "PostgreSQL 16",             updated: "2026-02-02" },
+  { ip: "10.1.10.62",  host: "db02",         status: "used",     use: "DB",            owner: "開発G", note: "レプリカ",                   updated: "2026-02-02" },
+  { ip: "10.1.10.71",  host: "bkup01",       status: "used",     use: "バックアップ",   owner: "基盤G", note: "夜間ジョブ 01:00-04:00",     updated: "2025-12-08" },
+  { ip: "10.1.10.101", host: "—",            status: "free",     use: "—",             owner: "—",     note: "",                          updated: "—" },
+  { ip: "10.1.10.102", host: "—",            status: "free",     use: "—",             owner: "—",     note: "",                          updated: "—" },
+  { ip: "10.1.10.103", host: "—",            status: "free",     use: "—",             owner: "—",     note: "",                          updated: "—" },
+  { ip: "10.1.10.104", host: "—",            status: "free",     use: "—",             owner: "—",     note: "",                          updated: "—" },
+  { ip: "10.1.10.254", host: "(予約)",       status: "reserved", use: "保守",          owner: "NW-G",  note: "保守作業用に恒久確保",        updated: "2025-11-02" },
+];
+const ST = { used: "使用中", reserved: "予約", free: "空き" };
+const ST_COLOR = { used: "#2563EB", reserved: "#F59E0B", free: "#D6D3D1" };
+
+/* ========== 状態 ========== */
+let sortKey = "ip", sortAsc = true, stFilter = "all", query = "";
+
+/* ========== ソート（IPは数値として比較） ========== */
+const ipVal = (ip) => ip.split(".").reduce((a, o) => a * 256 + Number(o), 0);
+function sortedRows() {
+  const rows = ROWS.filter((r) =>
+    (stFilter === "all" || r.status === stFilter) &&
+    (!query || [r.ip, r.host, r.owner, r.use, r.note].join(" ").toLowerCase().includes(query)));
+  const th = document.querySelector(`th[data-key="${sortKey}"]`);
+  const isIp = th && th.dataset.type === "ip";
+  rows.sort((a, b) => {
+    const va = isIp ? ipVal(a[sortKey]) : a[sortKey];
+    const vb = isIp ? ipVal(b[sortKey]) : b[sortKey];
+    return (va < vb ? -1 : va > vb ? 1 : 0) * (sortAsc ? 1 : -1);
+  });
+  return rows;
+}
+
+/* ========== 描画 ========== */
+const tbody = document.getElementById("tbody");
+function render() {
+  const rows = sortedRows();
+  tbody.innerHTML = rows.map((r) => {
+    const i = ROWS.indexOf(r);
+    return `<tr>
+      <td class="mono">${r.ip}</td>
+      <td class="mono">${r.host}</td>
+      <td><span class="pill ${r.status}">${ST[r.status]}</span></td>
+      <td class="col-hide-sm">${r.use}</td>
+      <td class="editable" data-i="${i}" data-f="owner">${r.owner}</td>
+      <td class="editable col-hide-sm" data-i="${i}" data-f="note">${r.note || `<span style="color:var(--ink-3)">—</span>`}</td>
+      <td class="mono num col-hide-sm">${r.updated}</td>
+    </tr>`;
+  }).join("");
+  document.getElementById("cntShow").textContent = rows.length;
+  document.getElementById("cntUsed").textContent = ROWS.filter((r) => r.status === "used").length;
+  document.getElementById("cntRes").textContent = ROWS.filter((r) => r.status === "reserved").length;
+  document.getElementById("cntFree").textContent = ROWS.filter((r) => r.status === "free").length;
+  // ソート表示
+  document.querySelectorAll("thead th").forEach((th) => {
+    const on = th.dataset.key === sortKey;
+    th.classList.toggle("sorted", on);
+    th.querySelector(".arrow").textContent = on && !sortAsc ? "▼" : "▲";
+  });
+}
+
+/* ========== イベント: ソート/フィルタ/検索 ========== */
+document.querySelector("thead").addEventListener("click", (e) => {
+  const th = e.target.closest("th");
+  if (!th) return;
+  if (sortKey === th.dataset.key) sortAsc = !sortAsc;
+  else { sortKey = th.dataset.key; sortAsc = true; }
+  render();
+});
+document.getElementById("stSeg").addEventListener("click", (e) => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  document.querySelectorAll("#stSeg button").forEach((b) => b.classList.toggle("on", b === btn));
+  stFilter = btn.dataset.st;
+  render();
+});
+document.getElementById("searchBox").addEventListener("input", (e) => {
+  query = e.target.value.trim().toLowerCase();
+  render();
+});
+
+/* ========== セル編集（ダブルクリック） ========== */
+tbody.addEventListener("dblclick", (e) => {
+  const td = e.target.closest("td.editable");
+  if (!td || td.querySelector("input")) return;
+  const row = ROWS[Number(td.dataset.i)];
+  const field = td.dataset.f;
+  const input = document.createElement("input");
+  input.value = row[field];
+  td.textContent = "";
+  td.appendChild(input);
+  input.focus(); input.select();
+  const commit = () => {
+    row[field] = input.value.trim();
+    render();
+    const msg = document.getElementById("savedMsg");
+    msg.classList.add("show");
+    setTimeout(() => msg.classList.remove("show"), 2000);
+  };
+  input.addEventListener("blur", commit);
+  input.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter") input.blur();
+    if (ev.key === "Escape") { input.value = row[field]; input.blur(); }
+  });
+});
+
+/* ========== CSVエクスポート（BOM付き=Excel文字化け対策） ========== */
+document.getElementById("exportBtn").addEventListener("click", () => {
+  const head = ["IPアドレス", "ホスト名", "状態", "用途", "担当", "備考", "更新日"];
+  const lines = [head, ...sortedRows().map((r) =>
+    [r.ip, r.host, ST[r.status], r.use, r.owner, r.note, r.updated])];
+  const csv = lines.map((l) => l.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+  const blob = new Blob(["﻿" + csv], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "ip-ledger_10.1.10.0.csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+/* ========== ドーナツグラフ ========== */
+(function drawDonut() {
+  const svg = document.getElementById("donut");
+  const NS = "http://www.w3.org/2000/svg";
+  const counts = ["used", "reserved", "free"].map((s) => ({
+    key: s, n: ROWS.filter((r) => r.status === s).length,
+  }));
+  const total = ROWS.length;
+  const C = 2 * Math.PI * 38;
+  let offset = 0;
+  counts.forEach(({ key, n }) => {
+    const frac = n / total;
+    const arc = document.createElementNS(NS, "circle");
+    arc.setAttribute("cx", 50); arc.setAttribute("cy", 50); arc.setAttribute("r", 38);
+    arc.setAttribute("fill", "none");
+    arc.setAttribute("stroke", ST_COLOR[key]);
+    arc.setAttribute("stroke-width", 13);
+    arc.setAttribute("stroke-dasharray", `${frac * C} ${C}`);
+    arc.setAttribute("stroke-dashoffset", -offset * C);
+    arc.setAttribute("transform", "rotate(-90 50 50)");
+    svg.appendChild(arc);
+    offset += frac;
+  });
+  const t1 = document.createElementNS(NS, "text");
+  t1.setAttribute("x", 50); t1.setAttribute("y", 50); t1.setAttribute("class", "donut-center");
+  t1.textContent = total;
+  const t2 = document.createElementNS(NS, "text");
+  t2.setAttribute("x", 50); t2.setAttribute("y", 62); t2.setAttribute("class", "donut-center-label");
+  t2.textContent = "台帳管理IP";
+  svg.append(t1, t2);
+  document.getElementById("donutLegend").innerHTML = counts.map(({ key, n }) =>
+    `<span><i style="background:${ST_COLOR[key]}"></i>${ST[key]}<b>${n}</b></span>`).join("");
+})();
+
+/* ========== 用途別 横棒グラフ ========== */
+(function drawBars() {
+  const svg = document.getElementById("vlanChart");
+  const NS = "http://www.w3.org/2000/svg";
+  const byUse = {};
+  ROWS.filter((r) => r.status === "used").forEach((r) => { byUse[r.use] = (byUse[r.use] || 0) + 1; });
+  const entries = Object.entries(byUse).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const max = Math.max(...entries.map(([, n]) => n));
+  const rowH = 140 / entries.length;
+  entries.forEach(([use, n], i) => {
+    const y = i * rowH + rowH / 2;
+    const bw = (n / max) * 420;
+    const mk = (tag, attrs, txt) => {
+      const e = document.createElementNS(NS, tag);
+      Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
+      if (txt) e.textContent = txt;
+      svg.appendChild(e);
+    };
+    mk("text", { x: 130, y: y + 4, class: "vlabel", "text-anchor": "end" }, use);
+    mk("rect", { x: 145, y: y - 6, width: 420, height: 12, rx: 6, class: "vbar-bg" });
+    mk("rect", { x: 145, y: y - 6, width: bw, height: 12, rx: 6, class: "vbar" });
+    mk("text", { x: 145 + bw + 30, y: y + 4, class: "vval" }, n);
+  });
+})();
+
+render();
+</script>
+</body>
+</html>

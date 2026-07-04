@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>機器ステータスダッシュボード | NW-Portal</title>
+<style>
+  /* ===== Design Tokens (DESIGN.md準拠) ===== */
+  :root {
+    --surface: #FAFAF9;
+    --raised: #FFFFFF;
+    --ink: #1C1917;
+    --ink-2: #57534E;
+    --ink-3: #A8A29E;
+    --border: #E7E5E4;
+    --accent: #0F766E;
+    --accent-soft: #F0FDFA;
+    --ok: #10B981;
+    --warn: #F59E0B;
+    --error: #EF4444;
+    --mono: "SF Mono", Menlo, Consolas, monospace;
+    --sans: "Hiragino Sans", "Noto Sans JP", sans-serif;
+    --r-sm: 6px; --r-md: 10px; --r-full: 999px;
+    --shadow-1: 0 1px 3px rgba(0,0,0,.06);
+    --shadow-2: 0 8px 30px rgba(0,0,0,.10);
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: var(--sans); font-size: 14px; line-height: 1.7;
+    color: var(--ink); background: var(--surface);
+  }
+  .container { max-width: 1200px; margin: 0 auto; padding: 0 32px 96px; }
+
+  /* ===== Header ===== */
+  .page-head { display: flex; align-items: flex-end; gap: 24px; padding: 48px 0 8px; }
+  h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; line-height: 1.3; }
+  .subtitle { font-size: 13px; color: var(--ink-3); margin-top: 2px; }
+  .updated { margin-left: auto; font-size: 12px; color: var(--ink-3); }
+  .updated .mono { font-family: var(--mono); color: var(--ink-2); }
+
+  /* ===== KPI cards ===== */
+  .kpis {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 20px; margin: 32px 0 56px;
+  }
+  .kpi {
+    background: var(--raised); border-radius: var(--r-md);
+    padding: 22px 24px 18px; box-shadow: var(--shadow-1);
+    transition: transform .15s var(--ease), box-shadow .15s var(--ease);
+  }
+  .kpi:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); }
+  .kpi .label { font-size: 12px; font-weight: 500; color: var(--ink-2); letter-spacing: .04em; }
+  .kpi .value-row { display: flex; align-items: baseline; gap: 8px; margin: 6px 0 2px; }
+  .kpi .value { font-family: var(--mono); font-size: 34px; font-weight: 600; line-height: 1.1; font-feature-settings: "tnum"; letter-spacing: -.02em; }
+  .kpi .unit { font-size: 13px; color: var(--ink-3); }
+  .kpi .delta { font-size: 12px; font-weight: 600; }
+  .kpi .delta.up { color: var(--ok); }
+  .kpi .delta.down { color: var(--error); }
+  .kpi .delta.flat { color: var(--ink-3); }
+  .kpi.alert .value { color: var(--error); }
+  .kpi svg { display: block; width: 100%; height: 36px; margin-top: 10px; }
+  .spark { fill: none; stroke: var(--accent); stroke-width: 1.5; }
+  .spark-fill { fill: var(--accent); opacity: .08; stroke: none; }
+
+  /* ===== セクション ===== */
+  .section-head { display: flex; align-items: center; gap: 20px; margin-bottom: 18px; }
+  h2 { font-size: 17px; font-weight: 600; }
+  .seg { display: inline-flex; background: #EFEEEC; border-radius: var(--r-sm); padding: 3px; }
+  .seg button {
+    padding: 5px 14px; font: inherit; font-size: 12.5px; font-weight: 500;
+    color: var(--ink-2); background: none; border: none; border-radius: 4px;
+    cursor: pointer; transition: all .15s var(--ease);
+  }
+  .seg button.on { background: var(--raised); color: var(--ink); box-shadow: var(--shadow-1); font-weight: 600; }
+  .count-note { margin-left: auto; font-size: 12px; color: var(--ink-3); }
+
+  /* ===== テーブル ===== */
+  .table-card { background: var(--raised); border-radius: var(--r-md); box-shadow: var(--shadow-1); overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th {
+    padding: 12px 16px; text-align: left;
+    font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--ink-3); border-bottom: 1px solid var(--border);
+  }
+  td { padding: 13px 16px; border-bottom: 1px solid #F5F5F4; vertical-align: middle; }
+  tbody tr { transition: background .12s; }
+  tbody tr:hover { background: #FAFAF9; }
+  tbody tr:last-child td { border-bottom: none; }
+  .mono { font-family: var(--mono); font-size: 12.5px; font-feature-settings: "tnum"; }
+  .num { text-align: right; }
+  th.num { text-align: right; }
+  .host { font-weight: 600; }
+  .host small { display: block; font-weight: 400; font-size: 11px; color: var(--ink-3); }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 10px; font-size: 12px; font-weight: 600;
+    border-radius: var(--r-full);
+  }
+  .badge.ok { color: #065F46; background: #ECFDF5; }
+  .badge.warn { color: #92400E; background: #FFFBEB; }
+  .badge.error { color: #991B1B; background: #FEF2F2; }
+
+  .meter { display: inline-flex; align-items: center; gap: 8px; }
+  .meter .track { width: 64px; height: 5px; background: #EFEEEC; border-radius: var(--r-full); overflow: hidden; }
+  .meter .fill { display: block; height: 100%; border-radius: var(--r-full); background: var(--accent); }
+  .meter .fill.high { background: var(--warn); }
+  .meter .fill.crit { background: var(--error); }
+  .meter .pct { font-family: var(--mono); font-size: 12px; color: var(--ink-2); width: 34px; text-align: right; }
+
+  .empty { padding: 48px; text-align: center; color: var(--ink-3); font-size: 13px; }
+
+  @media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 640px) {
+    .container { padding: 0 16px 64px; }
+    .kpis { grid-template-columns: 1fr; gap: 12px; }
+    .page-head { flex-wrap: wrap; }
+    .col-hide-sm { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header class="page-head">
+    <div>
+      <h1>機器ステータス</h1>
+      <div class="subtitle">東京DC / 監視対象 24台</div>
+    </div>
+    <div class="updated">最終更新 <span class="mono" id="lastUpdated">--:--</span>（5分間隔で自動取得）</div>
+  </header>
+
+  <!-- ===== KPI ===== -->
+  <section class="kpis" aria-label="主要指標">
+    <div class="kpi">
+      <div class="label">稼働率（直近30日）</div>
+      <div class="value-row"><span class="value">99.98</span><span class="unit">%</span><span class="delta flat">±0.00</span></div>
+      <svg viewBox="0 0 100 36" preserveAspectRatio="none" data-spark="99.95,99.98,99.98,100,99.99,99.97,99.98,100,100,99.98,99.96,99.98"></svg>
+    </div>
+    <div class="kpi">
+      <div class="label">稼働中の機器</div>
+      <div class="value-row"><span class="value">22<span style="font-size:18px;color:var(--ink-3)">/24</span></span><span class="delta down">−2</span></div>
+      <svg viewBox="0 0 100 36" preserveAspectRatio="none" data-spark="24,24,24,24,23,24,24,24,24,24,23,22"></svg>
+    </div>
+    <div class="kpi alert">
+      <div class="label">未対応アラート</div>
+      <div class="value-row"><span class="value">3</span><span class="unit">件</span><span class="delta down">+3（今夜）</span></div>
+      <svg viewBox="0 0 100 36" preserveAspectRatio="none" data-spark="0,0,1,0,0,0,0,1,0,0,2,3"></svg>
+    </div>
+    <div class="kpi">
+      <div class="label">平均応答時間</div>
+      <div class="value-row"><span class="value">1.8</span><span class="unit">ms</span><span class="delta up">−0.2</span></div>
+      <svg viewBox="0 0 100 36" preserveAspectRatio="none" data-spark="2.2,2.1,2.0,2.3,2.1,2.0,1.9,2.0,1.9,1.8,1.9,1.8"></svg>
+    </div>
+  </section>
+
+  <!-- ===== 機器一覧 ===== -->
+  <section aria-label="機器一覧">
+    <div class="section-head">
+      <h2>機器一覧</h2>
+      <div class="seg" role="tablist" aria-label="カテゴリ絞り込み" id="catSeg">
+        <button class="on" data-cat="all">すべて</button>
+        <button data-cat="core">コア</button>
+        <button data-cat="access">アクセス</button>
+        <button data-cat="security">セキュリティ</button>
+      </div>
+      <div class="seg" role="tablist" aria-label="状態絞り込み" id="stSeg">
+        <button class="on" data-st="all">全状態</button>
+        <button data-st="attention">要対応のみ</button>
+      </div>
+      <div class="count-note" id="countNote"></div>
+    </div>
+
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>ホスト名</th>
+            <th>状態</th>
+            <th class="col-hide-sm">管理IP</th>
+            <th class="col-hide-sm">CPU</th>
+            <th class="col-hide-sm">メモリ</th>
+            <th class="num">稼働日数</th>
+            <th class="num col-hide-sm">最終確認</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div class="empty" id="empty" hidden>該当する機器はありません</div>
+    </div>
+  </section>
+</div>
+
+<script>
+"use strict";
+/* =========================================================
+   ダミーデータ — 実運用ではAPI/監視ツールのエクスポートに差し替え
+   ========================================================= */
+const DEVICES = [
+  { host: "Core-SW01",   note: "3F ラックA-03", cat: "core",     st: "ok",    ip: "10.255.0.11", cpu: 31, mem: 52, up: 92,  seen: "02:20" },
+  { host: "Core-SW02",   note: "3F ラックA-04", cat: "core",     st: "ok",    ip: "10.255.0.12", cpu: 27, mem: 50, up: 92,  seen: "02:20" },
+  { host: "RTR01",       note: "3F ラックA-01", cat: "core",     st: "ok",    ip: "10.254.0.1",  cpu: 18, mem: 41, up: 214, seen: "02:20" },
+  { host: "FW01",        note: "Primary",       cat: "security", st: "ok",    ip: "10.1.0.253",  cpu: 22, mem: 48, up: 180, seen: "02:20" },
+  { host: "FW02",        note: "Secondary",     cat: "security", st: "ok",    ip: "10.1.0.252",  cpu: 4,  mem: 45, up: 180, seen: "02:20" },
+  { host: "Access-SW11", note: "3F 事務所",     cat: "access",   st: "ok",    ip: "10.255.0.21", cpu: 12, mem: 38, up: 310, seen: "02:20" },
+  { host: "Access-SW12", note: "4F 事務所",     cat: "access",   st: "warn",  ip: "10.255.0.22", cpu: 88, mem: 61, up: 310, seen: "02:20" },
+  { host: "Access-SW13", note: "5F 事務所",     cat: "access",   st: "error", ip: "10.255.0.23", cpu: null, mem: null, up: 0, seen: "02:14" },
+  { host: "WLC01",       note: "無線コントローラ", cat: "access", st: "ok",   ip: "10.255.0.31", cpu: 35, mem: 58, up: 121, seen: "02:20" },
+  { host: "VPN-GW01",    note: "リモートアクセス", cat: "security", st: "warn", ip: "10.254.0.5", cpu: 74, mem: 69, up: 45, seen: "02:20" },
+];
+const ST_LABEL = { ok: "稼働", warn: "警告", error: "障害" };
+const ST_SYM = { ok: "●", warn: "▲", error: "✕" };
+
+/* ========== スパークライン描画 ========== */
+document.querySelectorAll("svg[data-spark]").forEach((svg) => {
+  const vals = svg.dataset.spark.split(",").map(Number);
+  const min = Math.min(...vals), max = Math.max(...vals);
+  const range = max - min || 1;
+  const pts = vals.map((v, i) => {
+    const x = (i / (vals.length - 1)) * 100;
+    const y = 32 - ((v - min) / range) * 26;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  const NS = "http://www.w3.org/2000/svg";
+  const area = document.createElementNS(NS, "polygon");
+  area.setAttribute("points", `0,36 ${pts.join(" ")} 100,36`);
+  area.setAttribute("class", "spark-fill");
+  const line = document.createElementNS(NS, "polyline");
+  line.setAttribute("points", pts.join(" "));
+  line.setAttribute("class", "spark");
+  svg.append(area, line);
+});
+
+/* ========== テーブル描画+絞り込み ========== */
+const tbody = document.getElementById("tbody");
+const empty = document.getElementById("empty");
+const countNote = document.getElementById("countNote");
+let cat = "all", st = "all";
+
+function meter(v) {
+  if (v === null) return `<span style="color:var(--ink-3)">—</span>`;
+  const cls = v >= 85 ? "crit" : v >= 70 ? "high" : "";
+  return `<span class="meter"><span class="track"><span class="fill ${cls}" style="width:${v}%"></span></span><span class="pct">${v}%</span></span>`;
+}
+function render() {
+  const rows = DEVICES.filter((d) =>
+    (cat === "all" || d.cat === cat) &&
+    (st === "all" || d.st !== "ok"));
+  tbody.innerHTML = rows.map((d) => `
+    <tr>
+      <td class="host">${d.host}<small>${d.note}</small></td>
+      <td><span class="badge ${d.st}">${ST_SYM[d.st]} ${ST_LABEL[d.st]}</span></td>
+      <td class="mono col-hide-sm">${d.ip}</td>
+      <td class="col-hide-sm">${meter(d.cpu)}</td>
+      <td class="col-hide-sm">${meter(d.mem)}</td>
+      <td class="mono num">${d.up === 0 ? "—" : d.up + "日"}</td>
+      <td class="mono num col-hide-sm">${d.seen}</td>
+    </tr>`).join("");
+  empty.hidden = rows.length > 0;
+  countNote.textContent = `${rows.length}台を表示`;
+}
+function bindSeg(segId, key, apply) {
+  document.getElementById(segId).addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    e.currentTarget.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === btn));
+    apply(btn.dataset[key]);
+    render();
+  });
+}
+bindSeg("catSeg", "cat", (v) => { cat = v; });
+bindSeg("stSeg", "st", (v) => { st = v; });
+render();
+
+/* ========== 更新時刻 ========== */
+document.getElementById("lastUpdated").textContent =
+  new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
+</script>
+</body>
+</html>

@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026年6月 ネットワーク定例報告</title>
+<style>
+  /* ===== Design Tokens (DESIGN.md準拠) ===== */
+  :root {
+    --surface: #FAFAF9;
+    --ink: #0F172A;
+    --ink-2: #57534E;
+    --ink-3: #A8A29E;
+    --border: #E7E5E4;
+    --ok: #10B981;
+    --warn: #F59E0B;
+    --error: #EF4444;
+    --mono: "SF Mono", Menlo, Consolas, monospace;
+    --sans: "Hiragino Sans", "Noto Sans JP", sans-serif;
+    --r-sm: 6px; --r-md: 10px; --r-full: 999px;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: var(--sans); color: var(--ink); background: var(--surface);
+    overflow: hidden; height: 100vh;
+  }
+
+  /* ===== スライド機構 ===== */
+  .deck { position: relative; height: 100vh; cursor: default; overflow: hidden; }
+  .slide {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 8vh 10vw;
+    opacity: 0; visibility: hidden; transform: translateX(24px);
+    transition: opacity .28s var(--ease), transform .28s var(--ease), visibility .28s;
+  }
+  .slide.active { opacity: 1; visibility: visible; transform: none; }
+  .slide.prev { transform: translateX(-24px); }
+
+  /* 段階フェードイン */
+  .slide .fx { opacity: 0; transform: translateY(14px); transition: opacity .4s var(--ease), transform .4s var(--ease); }
+  .slide.active .fx { opacity: 1; transform: none; }
+  .slide.active .fx:nth-child(2), .slide.active .fx.d1 { transition-delay: .08s; }
+  .slide.active .fx:nth-child(3), .slide.active .fx.d2 { transition-delay: .16s; }
+  .slide.active .fx:nth-child(4), .slide.active .fx.d3 { transition-delay: .24s; }
+  .slide.active .fx:nth-child(5), .slide.active .fx.d4 { transition-delay: .32s; }
+
+  /* ===== タイポグラフィ ===== */
+  .kicker { font-size: clamp(12px, 1.4vw, 15px); font-weight: 600; letter-spacing: .12em; color: var(--ink-3); margin-bottom: 20px; }
+  h1 { font-size: clamp(32px, 5.2vw, 64px); font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
+  h2 { font-size: clamp(24px, 3.4vw, 40px); font-weight: 700; letter-spacing: -.01em; line-height: 1.3; margin-bottom: 4vh; }
+  .lead { font-size: clamp(15px, 1.8vw, 20px); color: var(--ink-2); margin-top: 20px; line-height: 1.9; }
+  .foot-note { position: absolute; bottom: 6vh; font-size: 12px; color: var(--ink-3); }
+
+  /* ===== サマリ数字 ===== */
+  .big-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4vw; }
+  .big-num .v {
+    font-family: var(--mono); font-size: clamp(40px, 7vw, 92px);
+    font-weight: 700; letter-spacing: -.03em; line-height: 1.1; font-feature-settings: "tnum";
+  }
+  .big-num .v small { font-size: .38em; font-weight: 600; color: var(--ink-3); margin-left: 4px; }
+  .big-num .v.good { color: var(--ok); }
+  .big-num .v.bad { color: var(--error); }
+  .big-num .k { font-size: clamp(12px, 1.4vw, 15px); font-weight: 600; color: var(--ink-2); margin-top: 8px; }
+  .big-num .note { font-size: clamp(11px, 1.2vw, 13px); color: var(--ink-3); }
+
+  /* ===== インシデント ===== */
+  .incident {
+    display: grid; grid-template-columns: auto 1fr auto; gap: 6px 24px; align-items: baseline;
+    padding: 3vh 0; border-bottom: 1px solid var(--border);
+  }
+  .incident:last-of-type { border-bottom: none; }
+  .incident .id { font-family: var(--mono); font-size: clamp(12px, 1.4vw, 14px); color: var(--ink-3); }
+  .incident .title { font-size: clamp(16px, 2vw, 22px); font-weight: 600; }
+  .incident .sev {
+    justify-self: end; padding: 4px 14px; border-radius: var(--r-full);
+    font-size: clamp(11px, 1.2vw, 13px); font-weight: 700;
+  }
+  .sev.high { color: #991B1B; background: #FEF2F2; }
+  .sev.mid { color: #92400E; background: #FFFBEB; }
+  .incident .detail { grid-column: 2 / -1; font-size: clamp(13px, 1.5vw, 16px); color: var(--ink-2); line-height: 1.8; }
+
+  /* ===== グラフ ===== */
+  .chart-wrap { width: 100%; max-width: 900px; }
+  .chart-wrap svg { width: 100%; height: auto; display: block; }
+  .bar { fill: #D6D3D1; transition: fill .2s; }
+  .bar.current { fill: var(--ink); }
+  .bar-val { font-family: var(--mono); font-size: 13px; fill: var(--ink-2); text-anchor: middle; font-weight: 600; }
+  .bar-label { font-size: 12px; fill: var(--ink-3); text-anchor: middle; }
+
+  /* ===== 課題リスト ===== */
+  .issue { display: flex; gap: 24px; align-items: baseline; padding: 2.6vh 0; border-bottom: 1px solid var(--border); }
+  .issue:last-of-type { border-bottom: none; }
+  .issue .no { font-family: var(--mono); font-size: clamp(18px, 2.4vw, 28px); font-weight: 700; color: var(--ink-3); }
+  .issue .body { flex: 1; }
+  .issue .t { font-size: clamp(16px, 2vw, 22px); font-weight: 600; }
+  .issue .d { font-size: clamp(13px, 1.5vw, 16px); color: var(--ink-2); margin-top: 2px; }
+  .issue .owner { font-size: clamp(11px, 1.3vw, 14px); color: var(--ink-3); white-space: nowrap; }
+
+  /* ===== 予定タイムライン ===== */
+  .schedule { display: grid; gap: 2.4vh; }
+  .sch { display: grid; grid-template-columns: 120px 1fr; gap: 24px; align-items: baseline; }
+  .sch .when { font-family: var(--mono); font-size: clamp(13px, 1.5vw, 17px); font-weight: 600; }
+  .sch .what { font-size: clamp(14px, 1.7vw, 19px); }
+  .sch .what small { display: block; font-size: .75em; color: var(--ink-3); }
+  .sch.outage .when { color: var(--error); }
+
+  /* ===== HUD（進捗・ページ番号・操作） ===== */
+  .hud {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 10;
+    display: flex; align-items: center; gap: 16px; padding: 12px 20px;
+  }
+  .progress { flex: 1; height: 3px; background: var(--border); border-radius: var(--r-full); overflow: hidden; }
+  .progress i { display: block; height: 100%; width: 0; background: var(--ink); transition: width .28s var(--ease); }
+  .page { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+  .hud button {
+    width: 34px; height: 34px; display: grid; place-items: center;
+    font-size: 15px; color: var(--ink-2); background: #fff;
+    border: 1px solid var(--border); border-radius: var(--r-full); cursor: pointer;
+    transition: all .12s var(--ease);
+  }
+  .hud button:hover { color: var(--ink); border-color: var(--ink-3); transform: translateY(-1px); }
+  .hint { position: fixed; top: 16px; right: 20px; font-size: 11px; color: var(--ink-3); }
+
+  /* ===== 印刷: 1スライド=1ページ ===== */
+  @media print {
+    body { overflow: visible; height: auto; }
+    .deck { height: auto; }
+    .slide {
+      position: static; opacity: 1; visibility: visible; transform: none;
+      height: 100vh; page-break-after: always; padding: 60px 80px;
+    }
+    .slide .fx { opacity: 1; transform: none; }
+    .hud, .hint { display: none; }
+  }
+  @media (max-width: 640px) {
+    .big-nums { grid-template-columns: 1fr; gap: 3vh; }
+    .slide { padding: 6vh 8vw; }
+    .hint { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="deck" id="deck">
+
+  <!-- 1. 表紙 -->
+  <section class="slide" aria-label="表紙">
+    <div class="kicker fx">NETWORK MONTHLY REPORT</div>
+    <h1 class="fx">2026年6月<br>ネットワーク定例報告</h1>
+    <p class="lead fx">インフラ運用グループ / 2026-07-04</p>
+    <div class="foot-note">→ キー・クリック・下のボタンでページ送り / 印刷（Cmd+P）でPDF配布資料になります</div>
+  </section>
+
+  <!-- 2. サマリ -->
+  <section class="slide" aria-label="月次サマリ">
+    <h2 class="fx">6月サマリ — 安定稼働を維持</h2>
+    <div class="big-nums">
+      <div class="big-num fx"><div class="v good">99.98<small>%</small></div><div class="k">ネットワーク稼働率</div><div class="note">SLA目標 99.9% を達成</div></div>
+      <div class="big-num fx"><div class="v">2<small>件</small></div><div class="k">インシデント</div><div class="note">重大 1 / 軽微 1（前月 4件）</div></div>
+      <div class="big-num fx"><div class="v">5<small>件</small></div><div class="k">計画変更作業</div><div class="note">すべて時間内に完了・切り戻しなし</div></div>
+    </div>
+  </section>
+
+  <!-- 3. インシデント -->
+  <section class="slide" aria-label="インシデント振り返り">
+    <h2 class="fx">インシデント振り返り</h2>
+    <div class="incident fx">
+      <span class="id">INC-0621</span>
+      <span class="title">5F フロアスイッチ電源障害</span>
+      <span class="sev high">重大</span>
+      <div class="detail">6/21 02:14 Access-SW13 が電源ユニット故障で停止、5Fの有線接続が3時間断。予備機交換で復旧。<b>再発防止: 電源冗長化を7月の課題#1として起票。</b></div>
+    </div>
+    <div class="incident fx">
+      <span class="id">INC-0609</span>
+      <span class="title">拠点間VPNの断続的な遅延</span>
+      <span class="sev mid">軽微</span>
+      <div class="detail">6/9 大阪支社とのIPsecトンネルで遅延増。ISP側の経路変更が原因と特定、監視しきい値を調整して収束。</div>
+    </div>
+  </section>
+
+  <!-- 4. 推移グラフ -->
+  <section class="slide" aria-label="インシデント推移">
+    <h2 class="fx">インシデント件数は減少傾向</h2>
+    <div class="chart-wrap fx">
+      <svg id="barChart" viewBox="0 0 900 300" role="img" aria-label="月別インシデント件数の推移"></svg>
+    </div>
+    <p class="lead fx">1月の監視強化・手順書整備（カテゴリA導入）以降、半減を維持。</p>
+  </section>
+
+  <!-- 5. 課題 -->
+  <section class="slide" aria-label="課題とリスク">
+    <h2 class="fx">今月の課題</h2>
+    <div class="issue fx">
+      <span class="no">01</span>
+      <div class="body"><div class="t">フロアスイッチの電源冗長化</div><div class="d">INC-0621の再発防止。全アクセススイッチのRPS導入を見積中</div></div>
+      <span class="owner">担当: 田中 / 7月末</span>
+    </div>
+    <div class="issue fx">
+      <span class="no">02</span>
+      <div class="body"><div class="t">Access-SW12 のCPU高負荷</div><div class="d">4F端末増設による負荷増。VLAN分割かスイッチ増設かを7月定例で判断したい（<b>本日の相談事項</b>）</div></div>
+      <span class="owner">担当: 佐藤 / 判断待ち</span>
+    </div>
+    <div class="issue fx">
+      <span class="no">03</span>
+      <div class="body"><div class="t">パラメータシートのHTML化移行</div><div class="d">Excel台帳からの移行を検証中。コア機器2台分で試験運用開始</div></div>
+      <span class="owner">担当: 鈴木 / 8月中旬</span>
+    </div>
+  </section>
+
+  <!-- 6. 来月予定 -->
+  <section class="slide" aria-label="7月の作業予定">
+    <h2 class="fx">7月の作業予定</h2>
+    <div class="schedule">
+      <div class="sch outage fx"><span class="when">7/12（土）</span><span class="what">Core-SW01 IOSアップデート<small>02:00–05:00 / 全館断あり・周知済み</small></span></div>
+      <div class="sch fx"><span class="when">7/19（土）</span><span class="what">5F アクセススイッチ RPS導入（承認され次第）<small>片系ずつ・無停止</small></span></div>
+      <div class="sch fx"><span class="when">7/26（土）</span><span class="what">DR拠点との経路切替訓練<small>年次訓練 / 業務影響なし</small></span></div>
+    </div>
+  </section>
+
+  <!-- 7. クロージング -->
+  <section class="slide" aria-label="依頼事項">
+    <div class="kicker fx">ASK</div>
+    <h1 class="fx" style="font-size:clamp(26px,3.8vw,48px)">本日ご判断いただきたいこと</h1>
+    <p class="lead fx">① 4F負荷対策の方針（VLAN分割 or スイッチ増設）<br>② フロアスイッチ電源冗長化の予算枠（概算 120万円）</p>
+    <div class="foot-note">詳細データ: 機器ダッシュボード / パラメータシート（NW-Docs）を参照</div>
+  </section>
+</div>
+
+<div class="hud">
+  <button id="prevBtn" aria-label="前のスライド">←</button>
+  <div class="progress"><i id="progressFill"></i></div>
+  <span class="page" id="pageNum">1 / 7</span>
+  <button id="nextBtn" aria-label="次のスライド">→</button>
+</div>
+<div class="hint">← → / Space で操作</div>
+
+<script>
+"use strict";
+/* ========== グラフデータ — 差し替えはここだけ ========== */
+const MONTHLY_INCIDENTS = [
+  { m: "1月", v: 6 }, { m: "2月", v: 5 }, { m: "3月", v: 3 },
+  { m: "4月", v: 4 }, { m: "5月", v: 4 }, { m: "6月", v: 2 },
+];
+
+/* ========== 棒グラフ描画（SVG手描き・ライブラリなし） ========== */
+const svg = document.getElementById("barChart");
+const NS = "http://www.w3.org/2000/svg";
+const W = 900, H = 300, PAD = 40, BW = 64;
+const maxV = Math.max(...MONTHLY_INCIDENTS.map((d) => d.v));
+const step = (W - PAD * 2) / MONTHLY_INCIDENTS.length;
+MONTHLY_INCIDENTS.forEach((d, i) => {
+  const h = (d.v / maxV) * (H - 90);
+  const x = PAD + step * i + (step - BW) / 2;
+  const y = H - 50 - h;
+  const rect = document.createElementNS(NS, "rect");
+  rect.setAttribute("x", x); rect.setAttribute("y", y);
+  rect.setAttribute("width", BW); rect.setAttribute("height", h);
+  rect.setAttribute("rx", 6);
+  rect.setAttribute("class", `bar${i === MONTHLY_INCIDENTS.length - 1 ? " current" : ""}`);
+  svg.appendChild(rect);
+  const val = document.createElementNS(NS, "text");
+  val.setAttribute("x", x + BW / 2); val.setAttribute("y", y - 10);
+  val.setAttribute("class", "bar-val"); val.textContent = d.v;
+  svg.appendChild(val);
+  const lbl = document.createElementNS(NS, "text");
+  lbl.setAttribute("x", x + BW / 2); lbl.setAttribute("y", H - 24);
+  lbl.setAttribute("class", "bar-label"); lbl.textContent = d.m;
+  svg.appendChild(lbl);
+});
+
+/* ========== スライド送り ========== */
+const slides = [...document.querySelectorAll(".slide")];
+const fill = document.getElementById("progressFill");
+const pageNum = document.getElementById("pageNum");
+let cur = 0;
+
+function go(n) {
+  const next = Math.max(0, Math.min(slides.length - 1, n));
+  slides.forEach((s, i) => {
+    s.classList.toggle("active", i === next);
+    s.classList.toggle("prev", i < next);
+  });
+  cur = next;
+  fill.style.width = `${((cur + 1) / slides.length) * 100}%`;
+  pageNum.textContent = `${cur + 1} / ${slides.length}`;
+}
+document.addEventListener("keydown", (e) => {
+  if (["ArrowRight", " ", "PageDown"].includes(e.key)) { e.preventDefault(); go(cur + 1); }
+  if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); go(cur - 1); }
+  if (e.key === "Home") go(0);
+  if (e.key === "End") go(slides.length - 1);
+});
+document.getElementById("nextBtn").addEventListener("click", () => go(cur + 1));
+document.getElementById("prevBtn").addEventListener("click", () => go(cur - 1));
+// スライド本体クリックで進む（HUD・テキスト選択は除外）
+document.getElementById("deck").addEventListener("click", (e) => {
+  if (window.getSelection().toString()) return;
+  go(cur + 1);
+});
+go(0);
+</script>
+</body>
+</html>
