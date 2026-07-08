@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>基本設計書 | 本社NW更改PJ</title>
+<style>
+  /* ===== Design Tokens（ブリーフ§2準拠） ===== */
+  :root {
+    --surface: #FAFAF9;
+    --raised: #FFFFFF;
+    --ink: #1C1917;
+    --ink-2: #57534E;
+    --ink-3: #A8A29E;
+    --border: #E7E5E4;
+    --accent: #BE185D;
+    --accent-soft: #FDF2F8;
+    --ok: #10B981;
+    --warn: #F59E0B;
+    --error: #EF4444;
+    --info: #3B82F6;
+    --neutral: #94A3B8;
+    --code-bg: #0F172A;
+    --code-ink: #E2E8F0;
+    --mono: "SF Mono", Menlo, Consolas, monospace;
+    --sans: "Hiragino Sans", "Noto Sans JP", sans-serif;
+    --r-sm: 6px; --r-md: 10px; --r-full: 999px;
+    --shadow-1: 0 1px 3px rgba(0,0,0,.06);
+    --shadow-2: 0 8px 30px rgba(0,0,0,.12);
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+  body { font-family: var(--sans); font-size: 15px; line-height: 1.8; color: var(--ink); background: var(--surface); }
+  .mono { font-family: var(--mono); font-feature-settings: "tnum"; }
+  .num { text-align: right; }
+
+  /* ===== Header（ブリーフ§3共通） ===== */
+  .site-header {
+    position: sticky; top: 0; z-index: 50;
+    display: flex; align-items: center; gap: 20px;
+    height: 56px; padding: 0 24px;
+    background: rgba(250,250,249,.85); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .site-header .back { font-size: 13px; color: var(--ink-2); text-decoration: none; transition: color .15s var(--ease); }
+  .site-header .back:hover { color: var(--accent); }
+  .brand { font-weight: 700; font-size: 15px; letter-spacing: -.01em; }
+  .brand span { color: var(--accent); }
+  .phase-chip {
+    padding: 3px 12px; font-family: var(--mono); font-size: 11px; letter-spacing: .08em;
+    color: var(--accent); background: var(--accent-soft); border-radius: var(--r-full);
+  }
+  .header-meta { margin-left: auto; font-size: 12px; color: var(--ink-2); }
+  @media (max-width: 768px) { .header-meta, .phase-chip { display: none; } }
+
+  /* ===== 2ペインレイアウト ===== */
+  .layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+  .nav { position: sticky; top: 56px; height: calc(100vh - 56px); overflow-y: auto; padding: 32px 0; }
+  .nav-label { font-size: 11px; font-weight: 600; letter-spacing: .08em; color: var(--ink-3); text-transform: uppercase; margin-bottom: 8px; }
+  .nav a {
+    display: block; padding: 7px 10px; margin-left: -10px; margin-bottom: 2px;
+    font-size: 13.5px; color: var(--ink-2); text-decoration: none; border-radius: var(--r-sm);
+    transition: color .12s var(--ease), background .12s var(--ease);
+  }
+  .nav a:hover { color: var(--ink); background: #F5F5F4; }
+  .nav a.current { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+
+  .doc { padding: 40px 0 96px; min-width: 0; }
+  h1 { font-size: 28px; font-weight: 700; letter-spacing: -.01em; line-height: 1.3; }
+  .doc-meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 20px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 10px; font-size: 12px; font-weight: 500;
+    border-radius: var(--r-full); border: 1px solid var(--border);
+    background: var(--raised); color: var(--ink-2);
+  }
+  .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+  .badge.ver { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+  p.lead { font-size: 14.5px; color: var(--ink-2); max-width: 68ch; margin-bottom: 20px; }
+  .callout { display: flex; gap: 12px; padding: 14px 16px; margin: 0 0 40px; border-radius: var(--r-sm); font-size: 13.5px; border-left: 3px solid var(--info); background: #EFF6FF; }
+  .callout .icon { font-weight: 700; color: var(--info); font-family: var(--mono); }
+  .callout strong { display: block; font-size: 13px; margin-bottom: 2px; }
+
+  section { margin-bottom: 56px; scroll-margin-top: 72px; }
+  h2 { font-size: 20px; font-weight: 600; margin-bottom: 6px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  h2 a { color: var(--ink-3); text-decoration: none; opacity: 0; margin-left: 6px; font-weight: 400; }
+  h2:hover a { opacity: 1; }
+  p.note { font-size: 13.5px; color: var(--ink-2); margin: 10px 0 16px; }
+
+  /* ---- 番号階層テーブル ---- */
+  .design-table { width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 8px; }
+  .design-table th, .design-table td { padding: 10px 12px; text-align: left; vertical-align: top; }
+  .design-table thead th { font-size: 11px; font-weight: 600; letter-spacing: .06em; color: var(--ink-3); text-transform: uppercase; border-bottom: 1px solid var(--border); }
+  .design-table tbody tr { border-bottom: 1px solid var(--border); transition: background .12s; scroll-margin-top: 72px; }
+  .design-table tbody tr:hover { background: #F5F5F4; }
+  .design-table th:nth-child(1), .design-table td:nth-child(1) { width: 54px; }
+  .design-table th:nth-child(2), .design-table td:nth-child(2) { width: 190px; font-weight: 500; color: var(--ink); }
+  .design-table th:nth-child(4), .design-table td:nth-child(4) { width: 190px; }
+  .design-table td:nth-child(3) { color: var(--ink-2); }
+
+  .req-chip {
+    display: inline-flex; align-items: center; margin: 2px 4px 2px 0;
+    padding: 2px 8px; font-family: var(--mono); font-size: 11px;
+    color: var(--accent); background: var(--accent-soft); border-radius: var(--r-full);
+    text-decoration: none; transition: background .12s var(--ease);
+  }
+  .req-chip:hover { background: #FCE7F3; }
+
+  /* ---- 方式比較表 ---- */
+  .compare-wrap { margin: 4px 0 24px; }
+  .compare-table { width: 100%; border-collapse: collapse; font-size: 13.5px; border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; }
+  .compare-table th, .compare-table td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+  .compare-table thead th { font-size: 12px; font-weight: 600; color: var(--ink); background: var(--raised); border-bottom: 1px solid var(--border); }
+  .compare-table thead th:first-child { color: var(--ink-3); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; font-weight: 600; }
+  .compare-table tbody td:first-child { color: var(--ink-3); font-size: 12px; font-weight: 500; width: 150px; }
+  .compare-table tbody tr:last-child td { border-bottom: none; }
+  .adopt-badge { display: inline-block; margin-left: 8px; padding: 2px 9px; font-size: 11px; font-weight: 600; color: #fff; background: var(--accent); border-radius: var(--r-full); }
+  .compare-table[data-adopt="a"] th:nth-child(2), .compare-table[data-adopt="a"] td:nth-child(2) { background: var(--accent-soft); }
+  .compare-table[data-adopt="b"] th:nth-child(3), .compare-table[data-adopt="b"] td:nth-child(3) { background: var(--accent-soft); }
+  .compare-table tr.reason-row td { background: var(--accent-soft); font-size: 13px; color: var(--ink); }
+  .compare-table tr.reason-row td:first-child { color: var(--accent); font-weight: 600; }
+
+  /* ===== フッタ（ブリーフ§3共通） ===== */
+  .doc-footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--border); }
+  .doc-footer a {
+    display: block; padding: 14px 18px; min-width: 200px;
+    border: 1px solid var(--border); border-radius: var(--r-md);
+    text-decoration: none; color: var(--ink); font-weight: 600; font-size: 14px;
+    background: var(--raised); transition: transform .18s var(--ease), box-shadow .18s var(--ease), border-color .18s var(--ease);
+  }
+  .doc-footer a:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); border-color: var(--accent); }
+  .doc-footer a small { display: block; font-size: 11px; font-weight: 500; color: var(--ink-3); letter-spacing: .06em; }
+  .doc-footer .next { text-align: right; margin-left: auto; }
+  .mock-note { margin-top: 24px; font-size: 11px; color: var(--ink-3); }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 1100px) {
+    .layout { grid-template-columns: 190px minmax(0, 1fr); gap: 32px; }
+  }
+  @media (max-width: 768px) {
+    .layout { grid-template-columns: 1fr; gap: 0; }
+    .nav { position: static; height: auto; padding: 20px 0 0; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+    .nav-label { width: 100%; }
+    section { overflow-x: auto; }
+    .design-table th:nth-child(2), .design-table td:nth-child(2) { width: 130px; }
+    .compare-table tbody td:first-child { width: 100px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+    html { scroll-behavior: auto; }
+  }
+  @media (max-width: 480px) {
+    .doc-footer { flex-direction: column; }
+    .doc-footer a { min-width: 0; }
+    .doc-footer .next { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <a class="back" href="document-map.html">← ドキュメントマップ</a>
+  <div class="brand">本社NW更改<span>PJ</span></div>
+  <span class="phase-chip">PHASE 2 基本設計</span>
+  <div class="header-meta">PJ-2026-NW01 / 東京DC・本社3〜5F</div>
+</header>
+
+<div class="layout">
+
+  <nav class="nav" aria-label="章ナビゲーション">
+    <div class="nav-label">目次</div>
+    <a href="#p1" class="current" data-sec="p1">1. 物理設計</a>
+    <a href="#p2" data-sec="p2">2. 論理設計</a>
+    <a href="#p3" data-sec="p3">3. セキュリティ設計</a>
+    <a href="#p4" data-sec="p4">4. 高可用性設計</a>
+    <a href="#p5" data-sec="p5">5. 管理設計</a>
+  </nav>
+
+  <main class="doc">
+    <h1>基本設計書</h1>
+    <div class="doc-meta">
+      <span class="badge ver">v2.1</span>
+      <span class="badge"><span class="dot"></span>承認済</span>
+      <span class="badge">最終更新 2026-03-27</span>
+      <span class="badge">作成: 田中・鈴木（NW-G） / 承認: 佐藤（NW-G）</span>
+    </div>
+    <p class="lead">要件定義書で定義した要件を、書籍準拠の設計項目番号階層（1.1〜5.x）に沿って機器構成・論理設計・セキュリティ・高可用性・管理方式の決定方針に落とし込む。</p>
+    <div class="callout">
+      <span class="icon">i</span>
+      <div><strong>トレーサビリティ</strong>各行の「対応要件ID」チップは<a href="requirements.html">要件定義書</a>の該当要件へのリンク。決定の妥当性は<a href="test-spec.html">試験仕様書</a>で検証する。</div>
+    </div>
+
+    <section id="p1">
+      <h2>1. 物理設計<a href="#p1">#</a></h2>
+      <table class="design-table">
+        <thead><tr><th>項目番号</th><th>設計項目</th><th>決定方針</th><th>対応要件ID</th></tr></thead>
+        <tbody>
+          <tr id="p1-1"><td class="mono">1.1</td><td>物理設計方針</td><td>ラックA-03（東京DC）に主要機器を集約し、全機器をA系/B系デュアル電源で冗長化する。</td><td><a class="req-chip" href="requirements.html#REQ-A01">REQ-A01</a></td></tr>
+          <tr id="p1-2"><td class="mono">1.2</td><td>機器選定</td><td>RTRはCisco ISR 4451-X、FWはFortiGate 200F、コアはCatalyst 9300-48P、フロアSWはCatalyst 9200-48P、無線はCatalyst 9800-L + C9130AXIを採用。</td><td><a class="req-chip" href="requirements.html#REQ-P01">REQ-P01</a></td></tr>
+          <tr id="p1-3"><td class="mono">1.3</td><td>HW構成</td><td>RTR01/02・FW01/02・Core-SW01/02・Access-SW11/12/13（3/4/5F）・WLC01の計11台。冗長系はすべてペア構成。</td><td><a class="req-chip" href="requirements.html#REQ-A01">REQ-A01</a></td></tr>
+          <tr id="p1-4"><td class="mono">1.4</td><td>SW構成</td><td>IOS-XE / FortiOS / AireOS系の最新安定版を採用。telnet・SNMPv2cは新規投入時点で無効化する。</td><td><a class="req-chip" href="requirements.html#REQ-S01">REQ-S01</a></td></tr>
+          <tr id="p1-5"><td class="mono">1.5</td><td>物理接続（ケーブル/速度/ポート）</td><td>コア〜FW/RTR間は10G DAC or OM4光、コア〜フロアSW間は1G Cat6A、フロア内はCat6を使用。</td><td><a class="req-chip" href="requirements.html#REQ-P01">REQ-P01</a></td></tr>
+          <tr id="p1-6"><td class="mono">1.6</td><td>ファシリティ（ラック/電源）</td><td>ラックA-03（42U）にA系/B系PDU縦型2本を設置。全機器デュアル電源で両系統に接続する。</td><td><a class="req-chip" href="requirements.html#REQ-A01">REQ-A01</a></td></tr>
+        </tbody>
+      </table>
+      <p class="note">搭載位置・結線の詳細は<a href="rack-and-port.html">ラック搭載図・ポート収容表</a>を参照。</p>
+    </section>
+
+    <section id="p2">
+      <h2>2. 論理設計<a href="#p2">#</a></h2>
+      <table class="design-table">
+        <thead><tr><th>項目番号</th><th>設計項目</th><th>決定方針</th><th>対応要件ID</th></tr></thead>
+        <tbody>
+          <tr id="p2-1"><td class="mono">2.1</td><td>論理設計方針</td><td>VLANでトラフィックゾーンを分離し、内部到達性はOSPFエリア0によるシングルエリア構成で確保する。</td><td><a class="req-chip" href="requirements.html#REQ-S02">REQ-S02</a></td></tr>
+          <tr id="p2-2"><td class="mono">2.2</td><td>VLAN設計</td><td>SERVER(10)/CLIENT(20)/VOICE(30)/WLAN(40)/MGMT(99)/TRANSIT(100)の6区分でトラフィックを分離。</td><td><a class="req-chip" href="requirements.html#REQ-S02">REQ-S02</a></td></tr>
+          <tr id="p2-3"><td class="mono">2.3</td><td>IPアドレス設計</td><td>RFC1918の内部アドレス体系。VLANごとに/24〜/23単位で払い出し、管理系は10.255.0.0/24に集約する。</td><td><a class="req-chip" href="requirements.html#REQ-P02">REQ-P02</a></td></tr>
+          <tr id="p2-4"><td class="mono">2.4</td><td>ルーティング設計</td><td>内部はOSPFエリア0（router-id=管理IP）。RTR-ISP間はeBGP（自AS64500、ISP-A=AS64496本線・ISP-B=AS64497バックアップ）。自社グローバル203.0.113.0/28を広報。</td><td><a class="req-chip" href="requirements.html#REQ-A02">REQ-A02</a></td></tr>
+          <tr id="p2-5"><td class="mono">2.5</td><td>アドレス変換設計</td><td>FWでNAPT（203.0.113.1）を実施。公開Webサーバは203.0.113.2→10.1.10.10へDNAT。</td><td><a class="req-chip" href="requirements.html#REQ-S02">REQ-S02</a></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="p3">
+      <h2>3. セキュリティ設計<a href="#p3">#</a></h2>
+      <table class="design-table">
+        <thead><tr><th>項目番号</th><th>設計項目</th><th>決定方針</th><th>対応要件ID</th></tr></thead>
+        <tbody>
+          <tr id="p3-1"><td class="mono">3.1</td><td>セキュリティ設計方針</td><td>管理アクセスの近代化とゾーン間アクセス制御の強化を2本柱とする。</td><td><a class="req-chip" href="requirements.html#REQ-S01">REQ-S01</a></td></tr>
+          <tr id="p3-2"><td class="mono">3.2</td><td>管理アクセス制御</td><td>管理アクセスはSSHv2+TACACS+のみ許可しtelnetは禁止。SNMPはv3（authPriv）へ全面移行する。</td><td><a class="req-chip" href="requirements.html#REQ-S01">REQ-S01</a></td></tr>
+          <tr id="p3-3"><td class="mono">3.3</td><td>ゾーニング・FWポリシー方針</td><td>Untrust/DMZ相当/Trust/管理の4ゾーンに区分し、FWでゾーン間アクセス制御・UTMを有効化する。</td><td><a class="req-chip" href="requirements.html#REQ-S02">REQ-S02</a></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="p4">
+      <h2>4. 高可用性設計<a href="#p4">#</a></h2>
+      <table class="design-table">
+        <thead><tr><th>項目番号</th><th>設計項目</th><th>決定方針</th><th>対応要件ID</th></tr></thead>
+        <tbody>
+          <tr id="p4-1"><td class="mono">4.1</td><td>高可用性設計方針</td><td>単一機器障害でサービス継続を必須とし、対象ごとに切替時間の目標値を規定する。</td><td><a class="req-chip" href="requirements.html#REQ-A01">REQ-A01</a> <a class="req-chip" href="requirements.html#REQ-A02">REQ-A02</a></td></tr>
+          <tr id="p4-2"><td class="mono">4.2</td><td>FW冗長方式</td><td>Active/Passive HA構成を採用（下表参照）。</td><td><a class="req-chip" href="requirements.html#REQ-A02">REQ-A02</a></td></tr>
+        </tbody>
+      </table>
+      <div class="compare-wrap">
+        <table class="compare-table" data-adopt="a">
+          <thead><tr><th>比較観点</th><th>案A: Active/Passive HA<span class="adopt-badge">採用</span></th><th>案B: Active/Active</th></tr></thead>
+          <tbody>
+            <tr><td>切替時間</td><td>monitor-interfaceで即検知、系切替は5秒未満を狙える</td><td>セッション再分散を伴い切替時間が長期化しやすい</td></tr>
+            <tr><td>構成・運用コスト</td><td>設定がシンプル、片系は常にスタンバイ</td><td>両系稼働のため負荷分散ロジックの管理が必要</td></tr>
+            <tr><td>セッション継続性</td><td>session-pickupでステートフルフェイルオーバー</td><td>分散先変更時にセッション断が発生し得る</td></tr>
+            <tr class="reason-row"><td>採用理由</td><td colspan="2">REQ-A02（FW障害切替5秒以内）を確実に満たし、運用のシンプルさを優先してActive/Passiveを採用。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <table class="design-table">
+        <tbody>
+          <tr id="p4-3"><td class="mono">4.3</td><td>コア冗長方式</td><td>StackWise Virtualを採用（下表参照）。</td><td><a class="req-chip" href="requirements.html#REQ-A02">REQ-A02</a></td></tr>
+        </tbody>
+      </table>
+      <div class="compare-wrap">
+        <table class="compare-table" data-adopt="a">
+          <thead><tr><th>比較観点</th><th>案A: StackWise Virtual<span class="adopt-badge">採用</span></th><th>案B: 独立2台 + FHRP</th></tr></thead>
+          <tbody>
+            <tr><td>構成・運用の単純さ</td><td>2台を1台の論理スイッチとして管理。設定は単一</td><td>2台個別に設定管理、優先度・トラッキング設定が必要</td></tr>
+            <tr><td>帯域・スループット</td><td>SVLで論理的に1台化し両系をアクティブ活用できる</td><td>アクティブ機のみが経路を保持し片系は待機に近い</td></tr>
+            <tr><td>障害時の切替</td><td>コア機器障害3秒以内の目標に対応しやすい</td><td>FHRP再選出+経路再収束で数秒〜数十秒を要する</td></tr>
+            <tr class="reason-row"><td>採用理由</td><td colspan="2">運用の単純化と両系アクティブ活用による帯域確保を優先し、StackWise Virtualを採用。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <table class="design-table">
+        <tbody>
+          <tr id="p4-4"><td class="mono">4.4</td><td>ISP/WAN冗長方式</td><td>BGPマルチホームを採用（下表参照）。</td><td><a class="req-chip" href="requirements.html#REQ-A02">REQ-A02</a></td></tr>
+        </tbody>
+      </table>
+      <div class="compare-wrap">
+        <table class="compare-table" data-adopt="a">
+          <thead><tr><th>比較観点</th><th>案A: BGPマルチホーム<span class="adopt-badge">採用</span></th><th>案B: フローティングスタティック</th></tr></thead>
+          <tbody>
+            <tr><td>経路制御の柔軟性</td><td>prefix-list・ローカルプリファレンスでISP-A優先など細かい制御が可能</td><td>経路制御はデフォルトルートのみで柔軟性がない</td></tr>
+            <tr><td>切替時間</td><td>BGPネイバー断を早期検知できるタイマ設計とする（詳細は詳細設計書）</td><td>ルータ再起動やトラッキング頼みで検知が遅い</td></tr>
+            <tr><td>運用の複雑さ</td><td>BGP運用スキルが必要だがISP側もマルチホーム前提で運用容易</td><td>設定は単純だが障害検知の仕組みを別途用意する必要がある</td></tr>
+            <tr class="reason-row"><td>採用理由</td><td colspan="2">ISP障害時の経路切替60秒以内（REQ-A02）を満たしつつ、帯域保証200M（REQ-P01）を活かすためBGPマルチホームを採用。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <table class="design-table">
+        <thead><tr><th>項目番号</th><th>設計項目</th><th>決定方針</th><th>対応要件ID</th></tr></thead>
+        <tbody>
+          <tr id="p4-5"><td class="mono">4.5</td><td>電源冗長</td><td>全機器デュアル電源をラックA-03のA系/B系PDUへ分散して接続する。</td><td><a class="req-chip" href="requirements.html#REQ-A01">REQ-A01</a></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="p5">
+      <h2>5. 管理設計<a href="#p5">#</a></h2>
+      <table class="design-table">
+        <thead><tr><th>項目番号</th><th>設計項目</th><th>決定方針</th><th>対応要件ID</th></tr></thead>
+        <tbody>
+          <tr id="p5-1"><td class="mono">5.1</td><td>管理設計方針</td><td>監視の統合と構成情報の台帳管理を徹底し、運用移行後の一次切り分けを迅速化する。</td><td><a class="req-chip" href="requirements.html#REQ-M01">REQ-M01</a></td></tr>
+          <tr id="p5-2"><td class="mono">5.2</td><td>監視設計</td><td>死活監視・SNMPポーリング・Syslog集約・SNMPトラップを運用基盤へ統合する。</td><td><a class="req-chip" href="requirements.html#REQ-M01">REQ-M01</a></td></tr>
+          <tr id="p5-3"><td class="mono">5.3</td><td>構成管理</td><td>機器設定値は<a href="../A_機能美ドキュメントUI/parameter-sheet.html">パラメータシート</a>、IPアドレスは<a href="../F_データグリッドUI/grid-and-charts.html">IPアドレス管理台帳</a>で一元管理する。</td><td><a class="req-chip" href="requirements.html#REQ-M01">REQ-M01</a></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <nav class="doc-footer" aria-label="前後のドキュメント">
+      <a class="prev" href="requirements.html"><small>前の工程</small>要件定義書</a>
+      <a class="next" href="network-diagrams.html"><small>次の工程</small>物理・論理構成図</a>
+    </nav>
+    <p class="mock-note">本ページはUIデザイン案のモックアップです。機器名・IPアドレス・人名などのデータはすべて架空です。</p>
+  </main>
+</div>
+
+<script>
+  "use strict";
+  /* ダミーデータ: 実運用では設計台帳/要件管理システムから章構成を動的生成する。ここではナビの現在位置ハイライトのみJSで行う。 */
+  const navLinks = [...document.querySelectorAll(".nav a[data-sec]")];
+  const sections = navLinks.map((a) => document.getElementById(a.dataset.sec)).filter(Boolean);
+  const spy = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      navLinks.forEach((a) => a.classList.toggle("current", a.dataset.sec === entry.target.id));
+    });
+  }, { rootMargin: "-10% 0px -70% 0px" });
+  sections.forEach((s) => spy.observe(s));
+</script>
+</body>
+</html>

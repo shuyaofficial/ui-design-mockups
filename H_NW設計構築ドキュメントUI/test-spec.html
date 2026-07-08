@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>試験仕様書・結果報告書 | 本社NW更改PJ</title>
+<style>
+  :root {
+    --surface: #FAFAF9;
+    --raised: #FFFFFF;
+    --ink: #1C1917;
+    --ink-2: #57534E;
+    --ink-3: #A8A29E;
+    --border: #E7E5E4;
+    --accent: #BE185D;
+    --accent-soft: #FDF2F8;
+    --ok: #10B981;
+    --warn: #F59E0B;
+    --error: #EF4444;
+    --info: #3B82F6;
+    --neutral: #94A3B8;
+    --code-bg: #0F172A;
+    --code-ink: #E2E8F0;
+    --mono: "SF Mono", Menlo, Consolas, monospace;
+    --sans: "Hiragino Sans", "Noto Sans JP", sans-serif;
+    --r-sm: 6px; --r-md: 10px; --r-full: 999px;
+    --shadow-1: 0 1px 3px rgba(0,0,0,.06);
+    --shadow-2: 0 8px 30px rgba(0,0,0,.12);
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: var(--sans); font-size: 15px; line-height: 1.8; color: var(--ink); background: var(--surface); }
+  .mono { font-family: var(--mono); font-feature-settings: "tnum"; }
+
+  /* ===== Header (共通) ===== */
+  .site-header {
+    position: sticky; top: 0; z-index: 50;
+    display: flex; align-items: center; gap: 20px;
+    height: 56px; padding: 0 24px;
+    background: rgba(250,250,249,.85); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .site-header .back { font-size: 13px; color: var(--ink-2); text-decoration: none; transition: color .15s var(--ease); }
+  .site-header .back:hover { color: var(--accent); }
+  .brand { font-weight: 700; font-size: 15px; letter-spacing: -.01em; }
+  .brand span { color: var(--accent); }
+  .phase-chip { padding: 3px 12px; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; color: var(--accent); background: var(--accent-soft); border-radius: var(--r-full); }
+  .header-meta { margin-left: auto; font-size: 12px; color: var(--ink-2); }
+
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 40px 24px 64px; }
+  h1 { font-size: 28px; font-weight: 700; letter-spacing: -.01em; line-height: 1.3; }
+  p.lede { font-size: 14.5px; color: var(--ink-2); max-width: 68ch; margin: 14px 0 28px; }
+  .doc-meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 28px; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; font-size: 12px; font-weight: 500; border-radius: var(--r-full); border: 1px solid var(--border); background: var(--raised); color: var(--ink-2); }
+  .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
+  .badge.ver { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+  section { margin-bottom: 48px; }
+  h2 { font-size: 20px; font-weight: 600; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+
+  /* ===== Summary stat tiles ===== */
+  .stats-row { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+  .stat-tile { flex: 1; min-width: 110px; background: var(--raised); border: 1px solid var(--border); border-radius: var(--r-md); padding: 14px 16px; box-shadow: var(--shadow-1); }
+  .stat-tile .num { font-family: var(--mono); font-size: 32px; font-weight: 600; font-feature-settings: "tnum"; line-height: 1.1; color: var(--ink); }
+  .stat-tile .label { font-size: 12px; color: var(--ink-2); margin-top: 4px; }
+  .stat-tile.ok .num { color: var(--ok); }
+  .stat-tile.ng .num { color: var(--error); }
+  .stat-tile.hold .num { color: var(--warn); }
+  .stat-tile.none .num { color: var(--neutral); }
+  .progress { height: 8px; border-radius: var(--r-full); overflow: hidden; display: flex; background: var(--border); margin-bottom: 8px; }
+  .progress span { height: 100%; }
+  .p-ok { background: var(--ok); } .p-ng { background: var(--error); } .p-hold { background: var(--warn); } .p-none { background: var(--neutral); }
+  .progress-note { font-size: 12px; color: var(--ink-3); }
+
+  /* ===== Tabs ===== */
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 24px; flex-wrap: wrap; }
+  .tab-btn { padding: 10px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--ink-2); background: none; border: none; border-bottom: 2px solid transparent; cursor: pointer; transition: color .15s var(--ease), border-color .15s var(--ease); }
+  .tab-btn[aria-selected="true"] { color: var(--accent); border-color: var(--accent); }
+  .tab-btn:hover { color: var(--ink); }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  .tab-panel:not([hidden]) { animation: fadeIn .25s var(--ease); }
+
+  /* ===== Test card ===== */
+  .test-card { background: var(--raised); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-1); padding: 20px 22px; margin-bottom: 18px; transition: transform .18s var(--ease), box-shadow .18s var(--ease); }
+  .test-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); }
+  .test-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; color: var(--ink-2); padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
+  .test-meta .tid { font-weight: 700; color: var(--accent); font-size: 13px; font-family: var(--mono); }
+  .test-body { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .steps-col h3, .criteria-col h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); margin-bottom: 8px; font-weight: 600; }
+  .steps-col ol { padding-left: 18px; font-size: 13.5px; }
+  .steps-col li { margin-bottom: 6px; }
+  .steps-col .mono { font-size: 12.5px; }
+  .criteria-col ul { list-style: none; }
+  .criteria-col li { position: relative; padding-left: 14px; margin-bottom: 6px; font-size: 13.5px; }
+  .criteria-col li::before { content: "—"; position: absolute; left: 0; color: var(--ink-3); }
+  .test-result { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 13px; }
+  .rst { font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+  .rst::before { font-size: 11px; }
+  .rst.ok { color: var(--ok); } .rst.ok::before { content: "●"; }
+  .rst.ng { color: var(--error); } .rst.ng::before { content: "✕"; }
+  .rst.hold { color: var(--warn); } .rst.hold::before { content: "▲"; }
+  .rst.none { color: var(--neutral); } .rst.none::before { content: "○"; }
+  .rmeta { color: var(--ink-2); }
+  .req-chips { margin-left: auto; display: flex; gap: 6px; }
+  .req-chip { font-family: var(--mono); font-size: 11px; padding: 2px 8px; border-radius: var(--r-full); background: var(--accent-soft); color: var(--accent); text-decoration: none; transition: background .15s var(--ease); }
+  .req-chip:hover { background: #FBCFE8; }
+  .dt-wrap { margin-top: 10px; }
+  .dt-track { fill: #F5F5F4; }
+  .dt-fill.ok { fill: var(--ok); }
+  .dt-fill.ng { fill: var(--error); }
+  .dt-th { stroke: var(--ink-3); stroke-dasharray: 2,2; }
+  .dt-label { font-family: var(--mono); }
+
+  .retest-history { margin-top: 14px; padding: 12px 14px; background: #FFFBEB; border-left: 3px solid var(--warn); border-radius: var(--r-sm); }
+  .rh-label { font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--ink-2); text-transform: uppercase; margin-bottom: 8px; }
+  .retest-history ul { list-style: none; }
+  .retest-history li { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12.5px; padding: 5px 0; align-items: center; border-top: 1px dashed #FDE68A; }
+  .retest-history li:first-child { border-top: none; }
+  .rh-note { color: var(--ink-2); }
+
+  /* ===== Footer nav (共通) ===== */
+  .doc-footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--border); }
+  .doc-footer a { display: block; padding: 14px 18px; min-width: 200px; border: 1px solid var(--border); border-radius: var(--r-md); text-decoration: none; color: var(--ink); font-weight: 600; font-size: 14px; background: var(--raised); transition: transform .18s var(--ease), box-shadow .18s var(--ease), border-color .18s var(--ease); }
+  .doc-footer a:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); border-color: var(--accent); }
+  .doc-footer a small { display: block; font-size: 11px; font-weight: 500; color: var(--ink-3); letter-spacing: .06em; }
+  .doc-footer .next { text-align: right; margin-left: auto; }
+  .mock-note { margin-top: 24px; font-size: 11px; color: var(--ink-3); }
+
+  @media (max-width: 1100px) {
+    .test-body { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 768px) {
+    .header-meta, .phase-chip { display: none; }
+    .stats-row { gap: 8px; }
+    .stat-tile { min-width: 90px; padding: 10px 12px; }
+    .stat-tile .num { font-size: 24px; }
+    .test-meta { gap: 4px 10px; }
+    .req-chips { margin-left: 0; width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+  @media (max-width: 480px) {
+    .doc-footer { flex-direction: column; }
+    .doc-footer a { min-width: 0; }
+    .doc-footer .next { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <a class="back" href="document-map.html">← ドキュメントマップ</a>
+  <div class="brand">本社NW更改<span>PJ</span></div>
+  <span class="phase-chip">PHASE 5 試験</span>
+  <div class="header-meta">PJ-2026-NW01 / 東京DC・本社3〜5F</div>
+</header>
+
+<div class="wrap">
+  <main>
+    <h1>試験仕様書・結果報告書</h1>
+    <div class="doc-meta">
+      <span class="badge ver">v1.0</span>
+      <span class="badge"><span class="dot"></span>試験中</span>
+      <span class="badge">最終更新 2026-06-10</span>
+      <span class="badge">作成: 高橋（構築） / 承認: 佐藤（NW-G）</span>
+    </div>
+    <p class="lede">単体→結合→障害の順に、要件定義書で定めた合否基準を実機で検証する。各項目は「試験手順」と「合否判定基準」を対で示し、実施結果と要件IDへのトレースを1画面で確認できるようにする。</p>
+
+    <section id="summary" aria-label="結果サマリ">
+      <h2>結果サマリ</h2>
+      <div class="stats-row" id="statsRow"></div>
+      <div class="progress" id="progressBar"></div>
+      <p class="progress-note" id="progressNote"></p>
+    </section>
+
+    <section aria-label="試験項目">
+      <div class="tabs" role="tablist" aria-label="試験区分">
+        <button class="tab-btn" role="tab" id="tabbtn-unit" aria-controls="panel-unit" aria-selected="true" data-tab="unit">単体試験</button>
+        <button class="tab-btn" role="tab" id="tabbtn-integration" aria-controls="panel-integration" aria-selected="false" data-tab="integration">結合試験（正常性）</button>
+        <button class="tab-btn" role="tab" id="tabbtn-failure" aria-controls="panel-failure" aria-selected="false" data-tab="failure">障害試験（冗長化）</button>
+      </div>
+      <div class="tab-panel" id="panel-unit" role="tabpanel" aria-labelledby="tabbtn-unit"></div>
+      <div class="tab-panel" id="panel-integration" role="tabpanel" aria-labelledby="tabbtn-integration" hidden></div>
+      <div class="tab-panel" id="panel-failure" role="tabpanel" aria-labelledby="tabbtn-failure" hidden></div>
+    </section>
+  </main>
+
+  <nav class="doc-footer" aria-label="前後のドキュメント">
+    <a class="prev" href="rack-and-port.html"><small>前の工程</small>ラック搭載図・ポート収容表</a>
+    <a class="next" href="project-mgmt.html"><small>次の工程</small>WBS・課題管理表</a>
+  </nav>
+  <p class="mock-note">本ページはUIデザイン案のモックアップです。機器名・IPアドレス・人名などのデータはすべて架空です。</p>
+</div>
+
+<script>
+"use strict";
+
+/* 実運用では試験管理台帳（試験仕様書のマスタ）から差し替える想定のダミーデータ。
+   結果サマリは全48項目の集計値。下記に展開する16項目は代表項目の抜粋。 */
+const SUMMARY = { total: 48, ok: 31, ng: 1, hold: 1, none: 15 };
+
+const TESTS = [
+  { id: "UT-01", cat: "unit", target: "全機器（RTR01/02・FW01/02・Core-SW01/02・Access-SW11-13・WLC01）", pre: "ラック搭載・電源結線完了、OS未起動状態", duration: "10分/台", evidence: "起動時LED点灯状態の写真",
+    steps: ["電源投入前に全LEDが消灯していることを目視確認する", "電源を投入し、SYS/PoE等の主要LEDの点灯順序を確認する", "起動完了後、STATUS系LEDが正常点灯（緑）に変わることを確認する"],
+    criteria: ["起動シーケンス中にオレンジ/赤の異常点灯・継続点滅がないこと", "起動完了後、全LEDが機種仕様書記載の正常パターンであること"],
+    reqs: ["REQ-A01"], result: { status: "ok", date: "2026-05-26", tester: "高橋", checker: "佐藤" } },
+  { id: "UT-02", cat: "unit", target: "全機器（コンソール接続確認）", pre: "UT-01完了、コンソールケーブル配線済み", duration: "5分/台", evidence: "コンソール接続ログ",
+    steps: ["管理端末からコンソールケーブルで対象機器に接続する", "ターミナルソフトで通信速度9600bps・8N1で接続する", "Enterキー押下でログインプロンプトが表示されることを確認する"],
+    criteria: ["文字化けなくログインプロンプトが表示されること", "初期アカウントでログインでき、特権モードへ昇格できること"],
+    reqs: [], result: { status: "ok", date: "2026-05-26", tester: "高橋", checker: "佐藤" } },
+  { id: "UT-03", cat: "unit", target: "全機器", pre: "管理VLAN(99)疎通確立、SSHアカウント設定済み", duration: "5分/台", evidence: "show ip ssh 実行結果ログ",
+    steps: ["管理端末から <span class=\"mono\">ssh admin@10.255.0.xx</span> でSSH接続を試行する", "<span class=\"mono\">show ip ssh</span> でプロトコルがSSHv2のみであることを確認する", "telnet(23/tcp)への接続を試行し拒否されることを確認する"],
+    criteria: ["SSHv2で正常にログインできること", "SSHv1・telnetでの接続が拒否されること（REQ-S01）"],
+    reqs: ["REQ-S01"], result: { status: "ok", date: "2026-05-27", tester: "高橋", checker: "佐藤" } },
+  { id: "UT-04", cat: "unit", target: "全機器", pre: "UT-03完了", duration: "3分/台", evidence: "show version 実行結果ログ",
+    steps: ["<span class=\"mono\">show version</span>（FortiGateは <span class=\"mono\">get system status</span>）を実行する", "表示されたOS/ファームウェアバージョンをパラメータシート記載値と突合する"],
+    criteria: ["パラメータシート記載の承認済みバージョンと一致すること", "既知の重大脆弱性(CVE)対象バージョンでないこと"],
+    reqs: ["REQ-S01"], result: { status: "ok", date: "2026-05-27", tester: "伊藤", checker: "佐藤" } },
+
+  { id: "IT-01", cat: "integration", target: "Core-SW01/02 ⇔ Access-SW11/12/13", pre: "物理結線完了、VLAN設定投入済み", duration: "15分", evidence: "show interfaces trunk 実行結果ログ",
+    steps: ["Core-SW側で <span class=\"mono\">show interfaces trunk</span> を実行しトランク状態を確認する", "許可VLANリストにVLAN10/20/30/40/99が含まれることを確認する", "各Access-SW側でも同様にトランク状態を確認する"],
+    criteria: ["トランクポートが trunking 状態であること", "VLAN10/20/30/40/99がallowed一覧に含まれ、pruneされていないこと"],
+    reqs: ["REQ-P01"], result: { status: "ok", date: "2026-05-30", tester: "高橋", checker: "佐藤" } },
+  { id: "IT-02", cat: "integration", target: "Core-SW01/02 ⇔ FW01/02（VLAN100 TRANSIT経由）", pre: "IT-01完了、OSPF設定投入済み", duration: "10分", evidence: "show ip ospf neighbor 実行結果ログ",
+    steps: ["<span class=\"mono\">show ip ospf neighbor</span> を実行する", "対向router-idとネイバーステートを確認する"],
+    criteria: ["全対向ネイバーのステートがFULLであること", "隣接確立までの時間が想定内（60秒以内）であること"],
+    reqs: ["REQ-A01"], result: { status: "ok", date: "2026-05-30", tester: "伊藤", checker: "佐藤" } },
+  { id: "IT-03", cat: "integration", target: "RTR01/02 ⇔ ISP-A(AS64496)/ISP-B(AS64497)", pre: "IT-02完了、BGP設定投入済み、ISP側疎通確認済み", duration: "15分", evidence: "show ip bgp summary 実行結果ログ",
+    steps: ["<span class=\"mono\">show ip bgp summary</span> を実行する", "ISP-A/ISP-Bそれぞれのネイバー状態を確認する", "<span class=\"mono\">show ip route bgp</span> でデフォルトルート受信を確認する"],
+    criteria: ["両ISPともネイバー状態がEstablishedであること", "デフォルトルートのみを受信し、フルルートを受信していないこと"],
+    reqs: ["REQ-A02"], result: { status: "ok", date: "2026-06-02", tester: "高橋", checker: "佐藤" } },
+  { id: "IT-04", cat: "integration", target: "FW01（Active）", pre: "IT-03完了、NATポリシー投入済み", duration: "10分", evidence: "FWセッションログ、外部からの疎通結果",
+    steps: ["社内端末からインターネット宛て通信を発生させる", "FW上でNAPTセッション（送信元203.0.113.1変換）を確認する", "外部から公開サーバ(203.0.113.2→10.1.10.10)へWebアクセスを試行する"],
+    criteria: ["社内→外部通信がNAPTで203.0.113.1に変換されること", "外部→公開Webサーバの通信がDNATで10.1.10.10へ到達すること"],
+    reqs: ["REQ-S02"], result: { status: "ok", date: "2026-06-02", tester: "伊藤", checker: "佐藤" } },
+  { id: "IT-05", cat: "integration", target: "FW01/02", pre: "IT-04完了、ゾーン・ポリシー投入済み", duration: "20分", evidence: "FWポリシーヒットカウント、遮断ログ",
+    steps: ["許可ポリシー対象の通信（例: CLIENT→SERVER 443/tcp）を発生させ疎通を確認する", "不許可通信（例: WLAN→MGMT）を発生させ遮断されることを確認する", "FWログでヒットしたポリシーIDを確認する"],
+    criteria: ["許可ポリシー対象の通信のみ疎通すること", "ゾーン間の不許可通信がUTM/ポリシーで遮断されログに記録されること"],
+    reqs: ["REQ-S02"], result: { status: "ok", date: "2026-06-03", tester: "高橋", checker: "佐藤" } },
+  { id: "IT-06", cat: "integration", target: "各フロア端末 ⇔ サーバ・インターネット", pre: "IT-05完了、全VLAN設定完了", duration: "30分", evidence: "ping/tracert結果ログ",
+    steps: ["3F/4F/5Fの各フロアから代表端末でサーバセグメント(VLAN10)宛てpingを実行する", "同端末からインターネット宛てpingを実行する", "無線端末(VLAN40)からも同様に疎通確認を行う"],
+    criteria: ["全フロア・全VLANから目的地までpingロス0%であること", "社内RTTが5ms以内であること"],
+    reqs: ["REQ-P01"], result: { status: "none", date: null, tester: null, checker: null }, note: "本番切替後の最終疎通確認として2026-06-13実施予定" },
+
+  { id: "FT-01", cat: "failure", target: "FW01（Active/Passive HA）", pre: "HA構成、通常運用中", duration: "20分", evidence: "監視ツールの死活ログ、ping連続実行タイムスタンプ",
+    steps: ["FW01の電源を計画的に遮断する（疑似障害）", "FW02への切替とセッション引継ぎ状況を確認する", "切替中の外部向けpingロス時間を計測する"],
+    criteria: ["FW02へのフェイルオーバが自動的に発生すること", "ダウンタイムがREQ-A02の基準値5秒以内であること"],
+    reqs: ["REQ-A02"], downtime: { actual: 3.2, threshold: 5, unit: "s" }, result: { status: "ok", date: "2026-06-08", tester: "高橋", checker: "佐藤" } },
+  { id: "FT-02", cat: "failure", target: "Core-SW01（StackWise Virtual）", pre: "SVL正常、通常運用中", duration: "20分", evidence: "監視ツールの死活ログ",
+    steps: ["Core-SW01の電源を計画的に遮断する", "Core-SW02が単独で転送を継続することを確認する", "切替中のフロア間通信のpingロス時間を計測する"],
+    criteria: ["SVLメンバー断でもREQ-A02の基準値3秒以内で通信が復旧すること"],
+    reqs: ["REQ-A02"], downtime: { actual: 1.1, threshold: 3, unit: "s" }, result: { status: "ok", date: "2026-06-08", tester: "伊藤", checker: "佐藤" } },
+  { id: "FT-03", cat: "failure", target: "RTR01/02", pre: "eBGP両系Established", duration: "30分", evidence: "BGPログ、外部疎通監視ログ",
+    steps: ["ISP-A側回線を計画的に切断する（対向ポートshutdown）", "BGPネイバーダウン検知からISP-B経由への経路切替時間を計測する", "切替後の外部疎通を確認する"],
+    criteria: ["ISP-B経由での経路切替が自動的に行われること", "切替時間がREQ-A02の基準値60秒以内であること"],
+    reqs: ["REQ-A02"], downtime: { actual: 28, threshold: 60, unit: "s" }, result: { status: "ok", date: "2026-06-09", tester: "高橋", checker: "佐藤" } },
+  { id: "FT-04", cat: "failure", target: "Access-SW11（3F）⇔ Core-SW", pre: "通常運用中", duration: "15分", evidence: "監視ツールの死活ログ",
+    steps: ["Access-SW11のアップリンクポートをshutdownする", "リンク断による影響時間を計測する"],
+    criteria: ["業務影響（通信断）が発生する場合、極力短時間であること（目安1秒未満）"],
+    reqs: ["REQ-A01"], downtime: { actual: 0.8, threshold: 1, unit: "s" }, result: { status: "ok", date: "2026-06-09", tester: "伊藤", checker: "佐藤" } },
+  { id: "FT-05", cat: "failure", target: "ラックA-03 全機器（デュアル電源）", pre: "A系/B系PDU両方から給電中", duration: "15分", evidence: "監視ツールの死活ログ、無瞬断の確認記録",
+    steps: ["ラックA-03のA系PDUのブレーカーを遮断する", "全機器がB系電源のみで継続稼働することを確認する", "監視ツール上でアラート発報がないことを確認する"],
+    criteria: ["電源A系断により通信断・機器再起動が発生しないこと（無瞬断）"],
+    reqs: ["REQ-A01"], downtime: { actual: 0, threshold: 0, unit: "s" }, result: { status: "ok", date: "2026-06-09", tester: "高橋", checker: "伊藤" } },
+  { id: "FT-06", cat: "failure", target: "RTR01/02", pre: "FT-03実施後、ISP-A復旧・ISP-Bへ切替済みの状態からの切戻し", duration: "30分", evidence: "BGPログ、外部疎通監視ログ",
+    steps: ["ISP-A回線を復旧させる（shutdown解除）", "BGPネイバー再確立後、ISP-Aへの経路切戻し時間を計測する", "ローカルプリファレンス設定によりISP-A優先で経路選択されることを確認する"],
+    criteria: ["ISP-A経由への経路切戻しが自動的に行われること", "切戻し時間がREQ-A02の基準値60秒以内であること"],
+    reqs: ["REQ-A02"], downtime: { actual: 32, threshold: 60, unit: "s" }, result: { status: "ok", date: "2026-06-10", tester: "高橋", checker: "佐藤" },
+    retestHistory: [
+      { status: "ng", date: "2026-06-05", actual: 124, threshold: 60, unit: "s", note: "BGP keepalive/holdtime が既定値のままで経路収束が遅く、基準値60秒を超過（実測124秒）" },
+      { status: "ok", date: "2026-06-10", actual: 32, threshold: 60, unit: "s", note: "BGP keepalive/holdtimeを10/30秒に調整（詳細設計書準拠）し再試験。基準値内で切戻し完了" }
+    ] }
+];
+
+const STATUS_LABEL = { ok: "OK", ng: "NG", hold: "保留", none: "未実施" };
+
+function downtimeBar(dt) {
+  const max = Math.max(dt.threshold, dt.actual) * 1.25 || 1;
+  const barW = Math.max(2, (dt.actual / max) * 160);
+  const thX = (dt.threshold / max) * 160;
+  const pass = dt.actual <= dt.threshold;
+  return `<svg class="dt-bar" width="170" height="24" viewBox="0 0 170 24" role="img" aria-label="ダウンタイム実測${dt.actual}${dt.unit}、基準値${dt.threshold}${dt.unit}">
+    <rect class="dt-track" x="0" y="8" width="160" height="8" rx="4"></rect>
+    <rect class="dt-fill ${pass ? "ok" : "ng"}" x="0" y="8" width="${barW}" height="8" rx="4"></rect>
+    <line class="dt-th" x1="${thX}" y1="2" x2="${thX}" y2="22"></line>
+    <text class="dt-label" x="0" y="22" font-size="9" fill="var(--ink-2)">${dt.actual}${dt.unit}</text>
+    <text class="dt-label" x="${thX}" y="6" font-size="8" fill="var(--ink-3)" text-anchor="middle">基準${dt.threshold}${dt.unit}</text>
+  </svg>`;
+}
+
+function renderReqChips(reqs) {
+  if (!reqs || !reqs.length) return "";
+  return `<div class="req-chips">${reqs.map(r => `<a class="req-chip" href="requirements.html#${r}">${r}</a>`).join("")}</div>`;
+}
+
+function renderResult(r, note) {
+  if (r.status === "none") {
+    return `<span class="rst none">未実施</span><span class="rmeta">${note || ""}</span>`;
+  }
+  return `<span class="rst ${r.status}">${STATUS_LABEL[r.status]}</span><span class="rmeta">実施日 ${r.date}</span><span class="rmeta">実施者/確認者 ${r.tester} / ${r.checker}</span>`;
+}
+
+function renderRetestHistory(hist) {
+  if (!hist) return "";
+  const items = hist.map(h => `<li><span class="rst ${h.status}">${STATUS_LABEL[h.status]}</span><span class="mono">${h.date}</span><span class="mono">実測 ${h.actual}${h.unit}（基準${h.threshold}${h.unit}）</span><span class="rh-note">${h.note}</span></li>`).join("");
+  return `<div class="retest-history"><div class="rh-label">再試験履歴</div><ul>${items}</ul></div>`;
+}
+
+function renderCard(t) {
+  const dt = t.downtime ? `<div class="dt-wrap">${downtimeBar(t.downtime)}</div>` : "";
+  return `<article class="test-card">
+    <header class="test-meta">
+      <span class="tid">${t.id}</span>
+      <span>対象: ${t.target}</span>
+      <span>前提: ${t.pre}</span>
+      <span>所要: ${t.duration}</span>
+      <span>エビデンス: ${t.evidence}</span>
+    </header>
+    <div class="test-body">
+      <div class="steps-col"><h3>試験手順</h3><ol>${t.steps.map(s => `<li>${s}</li>`).join("")}</ol></div>
+      <div class="criteria-col"><h3>合否判定基準</h3><ul>${t.criteria.map(c => `<li>${c}</li>`).join("")}</ul>${dt}</div>
+    </div>
+    <footer class="test-result">
+      ${renderResult(t.result, t.note)}
+      ${renderReqChips(t.reqs)}
+    </footer>
+    ${renderRetestHistory(t.retestHistory)}
+  </article>`;
+}
+
+const panels = { unit: document.getElementById("panel-unit"), integration: document.getElementById("panel-integration"), failure: document.getElementById("panel-failure") };
+Object.keys(panels).forEach(key => {
+  panels[key].innerHTML = TESTS.filter(t => t.cat === key).map(renderCard).join("");
+});
+
+const tabButtons = [...document.querySelectorAll(".tab-btn")];
+tabButtons.forEach(btn => {
+  btn.addEventListener("click", () => {
+    tabButtons.forEach(b => b.setAttribute("aria-selected", "false"));
+    btn.setAttribute("aria-selected", "true");
+    Object.values(panels).forEach(p => { p.hidden = true; });
+    panels[btn.dataset.tab].hidden = false;
+  });
+});
+
+/* ---- 結果サマリ: スタットタイル + プログレスバー ---- */
+const statsRow = document.getElementById("statsRow");
+const tiles = [
+  { key: "total", cls: "", label: "総項目数" },
+  { key: "ok", cls: "ok", label: "OK" },
+  { key: "ng", cls: "ng", label: "NG" },
+  { key: "hold", cls: "hold", label: "保留" },
+  { key: "none", cls: "none", label: "未実施" }
+];
+statsRow.innerHTML = tiles.map(t => `<div class="stat-tile ${t.cls}"><div class="num mono">${SUMMARY[t.key]}</div><div class="label">${t.label}</div></div>`).join("");
+
+const progressBar = document.getElementById("progressBar");
+["ok", "ng", "hold", "none"].forEach(key => {
+  const pct = (SUMMARY[key] / SUMMARY.total * 100).toFixed(1);
+  progressBar.insertAdjacentHTML("beforeend", `<span class="p-${key}" style="width:${pct}%"></span>`);
+});
+document.getElementById("progressNote").textContent = `${SUMMARY.total}項目中 OK ${SUMMARY.ok}・NG ${SUMMARY.ng}・保留 ${SUMMARY.hold}・未実施 ${SUMMARY.none}（2026-06-10時点）`;
+</script>
+</body>
+</html>

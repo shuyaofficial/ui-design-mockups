@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>詳細設計書 | 本社NW更改PJ</title>
+<style>
+  /* ===== Design Tokens（ブリーフ§2準拠） ===== */
+  :root {
+    --surface: #FAFAF9;
+    --raised: #FFFFFF;
+    --ink: #1C1917;
+    --ink-2: #57534E;
+    --ink-3: #A8A29E;
+    --border: #E7E5E4;
+    --accent: #BE185D;
+    --accent-soft: #FDF2F8;
+    --ok: #10B981;
+    --warn: #F59E0B;
+    --error: #EF4444;
+    --info: #3B82F6;
+    --neutral: #94A3B8;
+    --code-bg: #0F172A;
+    --code-ink: #E2E8F0;
+    --mono: "SF Mono", Menlo, Consolas, monospace;
+    --sans: "Hiragino Sans", "Noto Sans JP", sans-serif;
+    --r-sm: 6px; --r-md: 10px; --r-full: 999px;
+    --shadow-1: 0 1px 3px rgba(0,0,0,.06);
+    --shadow-2: 0 8px 30px rgba(0,0,0,.12);
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+  body { font-family: var(--sans); font-size: 15px; line-height: 1.8; color: var(--ink); background: var(--surface); }
+  .mono { font-family: var(--mono); font-feature-settings: "tnum"; }
+
+  /* ===== Header（ブリーフ§3共通） ===== */
+  .site-header {
+    position: sticky; top: 0; z-index: 50;
+    display: flex; align-items: center; gap: 20px;
+    height: 56px; padding: 0 24px;
+    background: rgba(250,250,249,.85); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .site-header .back { font-size: 13px; color: var(--ink-2); text-decoration: none; transition: color .15s var(--ease); }
+  .site-header .back:hover { color: var(--accent); }
+  .brand { font-weight: 700; font-size: 15px; letter-spacing: -.01em; }
+  .brand span { color: var(--accent); }
+  .phase-chip {
+    padding: 3px 12px; font-family: var(--mono); font-size: 11px; letter-spacing: .08em;
+    color: var(--accent); background: var(--accent-soft); border-radius: var(--r-full);
+  }
+  .header-meta { margin-left: auto; font-size: 12px; color: var(--ink-2); }
+  @media (max-width: 768px) { .header-meta, .phase-chip { display: none; } }
+
+  /* ===== 2ペインレイアウト ===== */
+  .layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 48px; max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+  .nav { position: sticky; top: 56px; height: calc(100vh - 56px); overflow-y: auto; padding: 32px 0; }
+  .nav-label { font-size: 11px; font-weight: 600; letter-spacing: .08em; color: var(--ink-3); text-transform: uppercase; margin-bottom: 8px; }
+  .nav a {
+    display: block; padding: 7px 10px; margin-left: -10px; margin-bottom: 2px;
+    font-size: 13.5px; color: var(--ink-2); text-decoration: none; border-radius: var(--r-sm);
+    transition: color .12s var(--ease), background .12s var(--ease);
+  }
+  .nav a:hover { color: var(--ink); background: #F5F5F4; }
+  .nav a.current { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+
+  .doc { padding: 40px 0 96px; min-width: 0; }
+  h1 { font-size: 28px; font-weight: 700; letter-spacing: -.01em; line-height: 1.3; }
+  .doc-meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 20px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 10px; font-size: 12px; font-weight: 500;
+    border-radius: var(--r-full); border: 1px solid var(--border);
+    background: var(--raised); color: var(--ink-2);
+  }
+  .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+  .badge.ver { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+  p.lead { font-size: 14.5px; color: var(--ink-2); max-width: 68ch; margin-bottom: 20px; }
+  .callout { display: flex; gap: 12px; padding: 14px 16px; margin: 0 0 40px; border-radius: var(--r-sm); font-size: 13.5px; border-left: 3px solid var(--info); background: #EFF6FF; }
+  .callout .icon { font-weight: 700; color: var(--info); font-family: var(--mono); }
+  .callout strong { display: block; font-size: 13px; margin-bottom: 2px; }
+
+  section { margin-bottom: 56px; scroll-margin-top: 72px; }
+  h2 { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 600; margin-bottom: 6px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  h2 a.perma { color: var(--ink-3); text-decoration: none; opacity: 0; margin-left: auto; font-weight: 400; font-size: 15px; }
+  h2:hover a.perma { opacity: 1; }
+  p.note { font-size: 13.5px; color: var(--ink-2); margin: 10px 0 16px; }
+
+  .req-chip {
+    display: inline-flex; align-items: center; margin: 0 4px; padding: 2px 8px;
+    font-family: var(--mono); font-size: 11px; font-weight: 400;
+    color: var(--accent); background: var(--accent-soft); border-radius: var(--r-full);
+    text-decoration: none; transition: background .12s var(--ease);
+  }
+  .req-chip:hover { background: #FCE7F3; }
+
+  /* ---- 動作仕様テーブル ---- */
+  .spec-table { width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 16px; }
+  .spec-table th, .spec-table td { padding: 10px 12px; text-align: left; vertical-align: top; }
+  .spec-table thead th { font-size: 11px; font-weight: 600; letter-spacing: .06em; color: var(--ink-3); text-transform: uppercase; border-bottom: 1px solid var(--border); }
+  .spec-table tbody tr { border-bottom: 1px solid var(--border); transition: background .12s; }
+  .spec-table tbody tr:hover { background: #F5F5F4; }
+  .spec-table td:first-child { width: 190px; color: var(--ink-2); font-weight: 500; }
+
+  /* ---- Code block（parameter-sheet.html踏襲） ---- */
+  .code-block { border-radius: var(--r-md); overflow: hidden; border: 1px solid #1E293B; margin: 16px 0; }
+  .code-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; background: #1E293B; font-size: 12px; color: #94A3B8; font-family: var(--mono); }
+  .copy-btn {
+    display: inline-flex; align-items: center; padding: 2px 8px; font-size: 11px; font-family: var(--sans);
+    color: var(--ink-3); background: none; border: 1px solid var(--border); border-radius: var(--r-sm);
+    cursor: pointer; transition: all .12s var(--ease);
+  }
+  .code-head .copy-btn { border-color: #334155; color: #94A3B8; }
+  .code-head .copy-btn:hover { color: var(--code-ink); border-color: #64748B; }
+  .code-head .copy-btn.done { color: var(--ok); border-color: var(--ok); }
+  pre { padding: 16px; background: var(--code-bg); color: var(--code-ink); font-family: var(--mono); font-size: 13px; line-height: 1.7; overflow-x: auto; }
+  pre .c { color: #64748B; }
+  pre .k { color: #7DD3FC; }
+  pre .v { color: #FDBA74; }
+
+  /* ===== フッタ（ブリーフ§3共通） ===== */
+  .doc-footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--border); }
+  .doc-footer a {
+    display: block; padding: 14px 18px; min-width: 200px;
+    border: 1px solid var(--border); border-radius: var(--r-md);
+    text-decoration: none; color: var(--ink); font-weight: 600; font-size: 14px;
+    background: var(--raised); transition: transform .18s var(--ease), box-shadow .18s var(--ease), border-color .18s var(--ease);
+  }
+  .doc-footer a:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); border-color: var(--accent); }
+  .doc-footer a small { display: block; font-size: 11px; font-weight: 500; color: var(--ink-3); letter-spacing: .06em; }
+  .doc-footer .next { text-align: right; margin-left: auto; }
+  .mock-note { margin-top: 24px; font-size: 11px; color: var(--ink-3); }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 1100px) {
+    .layout { grid-template-columns: 180px minmax(0, 1fr); gap: 32px; }
+  }
+  @media (max-width: 768px) {
+    .layout { grid-template-columns: 1fr; gap: 0; }
+    .nav { position: static; height: auto; padding: 20px 0 0; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+    .nav-label { width: 100%; }
+    section { overflow-x: auto; }
+    .spec-table td:first-child { width: 130px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+    html { scroll-behavior: auto; }
+  }
+  @media (max-width: 480px) {
+    .doc-footer { flex-direction: column; }
+    .doc-footer a { min-width: 0; }
+    .doc-footer .next { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <a class="back" href="document-map.html">← ドキュメントマップ</a>
+  <div class="brand">本社NW更改<span>PJ</span></div>
+  <span class="phase-chip">PHASE 3 詳細設計</span>
+  <div class="header-meta">PJ-2026-NW01 / 東京DC・本社3〜5F</div>
+</header>
+
+<div class="layout">
+
+  <nav class="nav" aria-label="機器ナビゲーション">
+    <div class="nav-label">機器別</div>
+    <a href="#core-sw" class="current" data-sec="core-sw">Core-SW</a>
+    <a href="#rtr" data-sec="rtr">RTR</a>
+    <a href="#fw" data-sec="fw">FW</a>
+    <a href="#access-sw" data-sec="access-sw">Access-SW</a>
+    <a href="#wlc" data-sec="wlc">WLC</a>
+    <a href="#common" data-sec="common">共通設定</a>
+  </nav>
+
+  <main class="doc">
+    <h1>詳細設計書</h1>
+    <div class="doc-meta">
+      <span class="badge ver">v1.3</span>
+      <span class="badge"><span class="dot"></span>承認済</span>
+      <span class="badge">最終更新 2026-04-28</span>
+      <span class="badge">作成: 田中・鈴木（NW-G） / 承認: 佐藤（NW-G）</span>
+    </div>
+    <p class="lead"><a href="basic-design.html">基本設計書</a>の方針を、機器ごとの具体的な動作仕様に展開する。</p>
+    <div class="callout">
+      <span class="icon">i</span>
+      <div><strong>役割分担</strong>機器へ投入する全設定値の一覧は<a href="../A_機能美ドキュメントUI/parameter-sheet.html">パラメータシート</a>を参照。本書は設定値の<strong>根拠となる動作仕様</strong>を定義する。</div>
+    </div>
+
+    <section id="core-sw">
+      <h2>Core-SW（Core-SW01 / Core-SW02）<a class="perma" href="#core-sw">#</a></h2>
+      <p class="note">L3コア。StackWise Virtualで2台を論理的に1台化し、基幹10Gbpsとコア機器障害3秒以内を実現する。 <a class="req-chip" href="requirements.html#REQ-A02">REQ-A02</a><a class="req-chip" href="requirements.html#REQ-P01">REQ-P01</a></p>
+      <table class="spec-table">
+        <thead><tr><th>項目</th><th>仕様</th></tr></thead>
+        <tbody>
+          <tr><td>StackWise Virtual</td><td class="mono">domain 10 / SVL: TenGigabitEthernet1/1/7-8（デュアルリンク）</td></tr>
+          <tr><td>SVI</td><td>VLAN10/20/30/40/99/100の各SVIをCore-SW01側に集約設定（§4正典のGWアドレス）</td></tr>
+          <tr><td>OSPF</td><td class="mono">hello/dead 10/40秒、passive-interface default、参照帯域 100000（100G換算）</td></tr>
+          <tr><td>STP</td><td>rapid-pvst。Core-SW01をroot primary（priority 4096）、Core-SW02をsecondary</td></tr>
+          <tr><td>QoS</td><td>VLAN30（VOICE）のDSCP EFマーキングを優先キューへ割当</td></tr>
+        </tbody>
+      </table>
+      <div class="code-block">
+        <div class="code-head"><span>Core-SW01 running-config（抜粋）</span><button class="copy-btn" data-copy-target="coreConf">コピー</button></div>
+        <pre id="coreConf"><span class="c">! StackWise Virtual</span>
+<span class="k">stackwise-virtual domain</span> <span class="v">10</span>
+<span class="k">interface</span> <span class="v">TenGigabitEthernet1/1/7</span>
+ <span class="k">stackwise-virtual link</span> <span class="v">1</span>
+<span class="k">interface</span> <span class="v">TenGigabitEthernet1/1/8</span>
+ <span class="k">stackwise-virtual link</span> <span class="v">1</span>
+<span class="c">! SVI（抜粋）</span>
+<span class="k">interface Vlan10</span>
+ <span class="k">ip address</span> <span class="v">10.1.10.1 255.255.255.0</span>
+<span class="k">interface Vlan99</span>
+ <span class="k">ip address</span> <span class="v">10.255.0.254 255.255.255.0</span>
+<span class="c">! OSPF</span>
+<span class="k">router ospf</span> <span class="v">1</span>
+ <span class="k">router-id</span> <span class="v">10.255.0.11</span>
+ <span class="k">auto-cost reference-bandwidth</span> <span class="v">100000</span>
+ <span class="k">passive-interface default</span>
+ <span class="k">no passive-interface</span> <span class="v">TenGigabitEthernet1/1/1</span>
+<span class="k">interface TenGigabitEthernet1/1/1</span>
+ <span class="k">ip ospf hello-interval</span> <span class="v">10</span>
+ <span class="k">ip ospf dead-interval</span> <span class="v">40</span>
+<span class="c">! STP</span>
+<span class="k">spanning-tree mode</span> <span class="v">rapid-pvst</span>
+<span class="k">spanning-tree vlan 1-100 priority</span> <span class="v">4096</span></pre>
+      </div>
+    </section>
+
+    <section id="rtr">
+      <h2>RTR（RTR01 / RTR02）<a class="perma" href="#rtr">#</a></h2>
+      <p class="note">インターネットルータ。ISP-A（AS64496・本線）/ ISP-B（AS64497・バックアップ）とeBGPで冗長化する。 <a class="req-chip" href="requirements.html#REQ-A02">REQ-A02</a><a class="req-chip" href="requirements.html#REQ-P01">REQ-P01</a></p>
+      <table class="spec-table">
+        <thead><tr><th>項目</th><th>仕様</th></tr></thead>
+        <tbody>
+          <tr><td>自AS</td><td class="mono">64500</td></tr>
+          <tr><td>eBGPネイバー</td><td>ISP-A（AS64496・帯域保証200M）/ ISP-B（AS64497・ベストエフォート1G）</td></tr>
+          <tr><td>受信経路</td><td>prefix-listでデフォルトルート（0.0.0.0/0）のみ受信</td></tr>
+          <tr><td>経路優先</td><td>Local PreferenceでISP-A=150 / ISP-B=100（既定）とし、平常時はISP-A優先</td></tr>
+          <tr><td>広報</td><td class="mono">203.0.113.0/28</td></tr>
+          <tr><td>BGPタイマ</td><td class="mono">keepalive/holdtime 10/30秒（早期検知でREQ-A02の60秒以内切替に対応）</td></tr>
+        </tbody>
+      </table>
+      <div class="code-block">
+        <div class="code-head"><span>RTR01 running-config（抜粋）</span><button class="copy-btn" data-copy-target="rtrConf">コピー</button></div>
+        <pre id="rtrConf"><span class="k">router bgp</span> <span class="v">64500</span>
+ <span class="k">neighbor</span> <span class="v">203.0.113.130</span> <span class="k">remote-as</span> <span class="v">64496</span>
+ <span class="k">neighbor</span> <span class="v">203.0.113.130</span> <span class="k">timers</span> <span class="v">10 30</span>
+ <span class="k">neighbor</span> <span class="v">203.0.113.130</span> <span class="k">route-map</span> <span class="v">SET-LP-ISP-A in</span>
+ <span class="k">neighbor</span> <span class="v">203.0.113.146</span> <span class="k">remote-as</span> <span class="v">64497</span>
+ <span class="k">neighbor</span> <span class="v">203.0.113.146</span> <span class="k">timers</span> <span class="v">10 30</span>
+ <span class="k">network</span> <span class="v">203.0.113.0 mask 255.255.255.240</span>
+<span class="c">!</span>
+<span class="k">ip prefix-list PL-DEFAULT-ONLY seq 5 permit</span> <span class="v">0.0.0.0/0</span>
+<span class="k">route-map SET-LP-ISP-A permit 10</span>
+ <span class="k">set local-preference</span> <span class="v">150</span></pre>
+      </div>
+    </section>
+
+    <section id="fw">
+      <h2>FW（FW01 / FW02）<a class="perma" href="#fw">#</a></h2>
+      <p class="note">FortiGate 200F。Active/Passive HAでFW障害切替5秒以内、ゾーン間アクセス制御・NATを実施する。 <a class="req-chip" href="requirements.html#REQ-A02">REQ-A02</a><a class="req-chip" href="requirements.html#REQ-S02">REQ-S02</a></p>
+      <table class="spec-table">
+        <thead><tr><th>項目</th><th>仕様</th></tr></thead>
+        <tbody>
+          <tr><td>HAモード</td><td class="mono">a-p（Active/Passive）</td></tr>
+          <tr><td>監視ポート</td><td>アップリンクport1/port2をmonitor対象とし、リンク断で即フェイルオーバー</td></tr>
+          <tr><td>セッション同期</td><td class="mono">session-pickup enable</td></tr>
+          <tr><td>ゾーン</td><td>Untrust（RTR側）/ DMZ相当（公開サーバ）/ Trust（社内）/ 管理の4ゾーン、ゾーン間にUTM適用</td></tr>
+        </tbody>
+      </table>
+      <p class="note">NAT仕様（基本設計書 <a href="basic-design.html#p2-5">2.5 アドレス変換設計</a> の実装値）</p>
+      <table class="spec-table">
+        <thead><tr><th>種別</th><th>内部</th><th>外部</th><th>用途</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">NAPT</td><td class="mono">社内→インターネット</td><td class="mono">203.0.113.1</td><td>社内クライアントの外部通信</td></tr>
+          <tr><td class="mono">DNAT</td><td class="mono">10.1.10.10（Web）</td><td class="mono">203.0.113.2</td><td>公開Webサーバ</td></tr>
+        </tbody>
+      </table>
+      <div class="code-block">
+        <div class="code-head"><span>FW01 config（抜粋）</span><button class="copy-btn" data-copy-target="fwConf">コピー</button></div>
+        <pre id="fwConf"><span class="k">config system ha</span>
+ <span class="k">set mode</span> <span class="v">a-p</span>
+ <span class="k">set group-id</span> <span class="v">10</span>
+ <span class="k">set hbdev</span> <span class="v">"ha1" 50 "ha2" 40</span>
+ <span class="k">set session-pickup</span> <span class="v">enable</span>
+ <span class="k">set monitor</span> <span class="v">"port1" "port2"</span>
+<span class="k">end</span></pre>
+      </div>
+    </section>
+
+    <section id="access-sw">
+      <h2>Access-SW（Access-SW11 / 12 / 13）<a class="perma" href="#access-sw">#</a></h2>
+      <p class="note">3F/4F/5Fフロアスイッチ。Coreへのアップリンクはトランク、端末側はSTPエッジで即時Forwardingとする。 <a class="req-chip" href="requirements.html#REQ-P02">REQ-P02</a></p>
+      <table class="spec-table">
+        <thead><tr><th>項目</th><th>仕様</th></tr></thead>
+        <tbody>
+          <tr><td>アップリンク</td><td>Core-SW向けトランク、許可VLAN 10/20/30/40/99</td></tr>
+          <tr><td>アクセスポート</td><td>spanning-tree portfast + bpduguard（エッジポート即時Forwarding）</td></tr>
+          <tr><td>ポート予備率</td><td>常時20%以上を予備として確保（利用率80%以下を維持）</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="wlc">
+      <h2>WLC（WLC01）<a class="perma" href="#wlc">#</a></h2>
+      <p class="note">Catalyst 9800-L。AP（C9130AXI ×24台）をCAPWAPで集約し、無線クライアントをVLAN40（WLAN）へブリッジする。 <a class="req-chip" href="requirements.html#REQ-P01">REQ-P01</a></p>
+      <table class="spec-table">
+        <thead><tr><th>項目</th><th>仕様</th></tr></thead>
+        <tbody>
+          <tr><td>AP収容</td><td class="mono">C9130AXI × 24台（CAPWAP）</td></tr>
+          <tr><td>クライアントVLAN</td><td class="mono">VLAN40（WLAN）へブリッジ</td></tr>
+          <tr><td>RFプロファイル</td><td>フロアごとにRFグループを分割し、高密度エリアは5GHz優先</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="common">
+      <h2>共通設定（全機器共通）<a class="perma" href="#common">#</a></h2>
+      <p class="note">管理アクセスの近代化（SSH/SNMPv3/TACACS+）を全機器へ一律適用する。 <a class="req-chip" href="requirements.html#REQ-S01">REQ-S01</a><a class="req-chip" href="requirements.html#REQ-M01">REQ-M01</a></p>
+      <table class="spec-table">
+        <thead><tr><th>項目</th><th>仕様</th></tr></thead>
+        <tbody>
+          <tr><td>NTP</td><td class="mono">10.255.0.123</td></tr>
+          <tr><td>Syslog</td><td class="mono">10.255.0.150</td></tr>
+          <tr><td>SNMP</td><td class="mono">v3（authPriv）、収集先 10.255.0.151</td></tr>
+          <tr><td>AAA</td><td class="mono">TACACS+ 10.255.0.160（ローカルフォールバックあり）</td></tr>
+          <tr><td>管理アクセス</td><td>SSHv2のみ許可、telnetは全機器で無効化</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <nav class="doc-footer" aria-label="前後のドキュメント">
+      <a class="prev" href="network-diagrams.html"><small>前の工程</small>物理・論理構成図</a>
+      <a class="next" href="rack-and-port.html"><small>次の工程</small>ラック搭載図・ポート収容表</a>
+    </nav>
+    <p class="mock-note">本ページはUIデザイン案のモックアップです。機器名・IPアドレス・人名などのデータはすべて架空です。</p>
+  </main>
+</div>
+
+<script>
+  "use strict";
+  /* コピー機能（parameter-sheet.htmlと同一実装） */
+  function flashDone(btn) {
+    const original = btn.textContent;
+    btn.textContent = "✓ コピーしました";
+    btn.classList.add("done");
+    setTimeout(() => { btn.textContent = original; btn.classList.remove("done"); }, 1500);
+  }
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest(".copy-btn");
+    if (!btn) return;
+    const text = btn.dataset.copyTarget
+      ? document.getElementById(btn.dataset.copyTarget).textContent
+      : btn.dataset.copy;
+    navigator.clipboard.writeText(text).then(() => flashDone(btn)).catch(() => {
+      const ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta);
+      ta.select(); document.execCommand("copy"); ta.remove();
+      flashDone(btn);
+    });
+  });
+
+  /* ナビの現在位置ハイライト（実運用では機器台帳から動的生成する） */
+  const navLinks = [...document.querySelectorAll(".nav a[data-sec]")];
+  const sections = navLinks.map((a) => document.getElementById(a.dataset.sec)).filter(Boolean);
+  const spy = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      navLinks.forEach((a) => a.classList.toggle("current", a.dataset.sec === entry.target.id));
+    });
+  }, { rootMargin: "-10% 0px -70% 0px" });
+  sections.forEach((s) => spy.observe(s));
+</script>
+</body>
+</html>

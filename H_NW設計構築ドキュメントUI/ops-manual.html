@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>運用保守マニュアル | 本社NW更改PJ</title>
+<style>
+  :root {
+    --surface: #FAFAF9;
+    --raised: #FFFFFF;
+    --ink: #1C1917;
+    --ink-2: #57534E;
+    --ink-3: #A8A29E;
+    --border: #E7E5E4;
+    --accent: #BE185D;
+    --accent-soft: #FDF2F8;
+    --ok: #10B981;
+    --warn: #F59E0B;
+    --error: #EF4444;
+    --info: #3B82F6;
+    --neutral: #94A3B8;
+    --code-bg: #0F172A;
+    --code-ink: #E2E8F0;
+    --mono: "SF Mono", Menlo, Consolas, monospace;
+    --sans: "Hiragino Sans", "Noto Sans JP", sans-serif;
+    --r-sm: 6px; --r-md: 10px; --r-full: 999px;
+    --shadow-1: 0 1px 3px rgba(0,0,0,.06);
+    --shadow-2: 0 8px 30px rgba(0,0,0,.12);
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: var(--sans); font-size: 15px; line-height: 1.8; color: var(--ink); background: var(--surface); }
+  .mono { font-family: var(--mono); font-feature-settings: "tnum"; }
+  .num { text-align: right; }
+
+  .site-header { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 20px; height: 56px; padding: 0 24px; background: rgba(250,250,249,.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .site-header .back { font-size: 13px; color: var(--ink-2); text-decoration: none; transition: color .15s var(--ease); }
+  .site-header .back:hover { color: var(--accent); }
+  .brand { font-weight: 700; font-size: 15px; letter-spacing: -.01em; }
+  .brand span { color: var(--accent); }
+  .phase-chip { padding: 3px 12px; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; color: var(--accent); background: var(--accent-soft); border-radius: var(--r-full); }
+  .header-meta { margin-left: auto; font-size: 12px; color: var(--ink-2); }
+
+  .layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 40px; max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+  .nav { position: sticky; top: 56px; height: calc(100vh - 56px); overflow-y: auto; padding: 32px 0; }
+  .nav a { display: block; padding: 5px 10px; margin-left: -10px; font-size: 13.5px; color: var(--ink-2); text-decoration: none; border-radius: var(--r-sm); transition: color .12s var(--ease), background .12s var(--ease); }
+  .nav a:hover { color: var(--ink); background: #F5F5F4; }
+
+  .doc { padding: 40px 0 96px; min-width: 0; }
+  h1 { font-size: 28px; font-weight: 700; letter-spacing: -.01em; line-height: 1.3; }
+  p.lede { font-size: 14.5px; color: var(--ink-2); max-width: 70ch; margin: 14px 0 28px; }
+  .doc-meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 28px; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; font-size: 12px; font-weight: 500; border-radius: var(--r-full); border: 1px solid var(--border); background: var(--raised); color: var(--ink-2); }
+  .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
+  .badge.ver { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+  section { margin-bottom: 56px; scroll-margin-top: 72px; }
+  h2 { font-size: 20px; font-weight: 600; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  p.note { font-size: 13.5px; color: var(--ink-2); margin-bottom: 16px; }
+
+  .op-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .op-table th, .op-table td { padding: 10px 12px; text-align: left; vertical-align: top; }
+  .op-table thead th { font-size: 11px; font-weight: 600; letter-spacing: .06em; color: var(--ink-3); text-transform: uppercase; border-bottom: 1px solid var(--border); }
+  .op-table tbody tr { border-bottom: 1px solid var(--border); transition: background .12s; }
+  .op-table tbody tr:hover { background: #F5F5F4; }
+
+  /* ===== Flowchart ===== */
+  .flow-wrap { overflow-x: auto; background: var(--raised); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-1); padding: 8px; }
+  .flow-svg text { font-family: var(--sans); }
+  .fnode-rect { fill: var(--raised); stroke: var(--border); stroke-width: 1.5; }
+  .fnode-rect.terminal-ok { fill: #ECFDF5; stroke: var(--ok); }
+  .fnode-rect.terminal-warn { fill: #FFFBEB; stroke: var(--warn); }
+  .fnode-diamond { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+  .flabel { font-size: 12.5px; fill: var(--ink); }
+  .flabel-cmd { font-family: var(--mono); font-size: 11px; fill: var(--ink-2); }
+  .fbranch-label { font-size: 11px; fill: var(--ink-2); font-weight: 600; }
+  .fedge { fill: none; stroke: var(--ink-3); stroke-width: 1.5; }
+  .flegend { display: flex; flex-wrap: wrap; gap: 18px; font-size: 12px; color: var(--ink-2); margin-top: 12px; }
+  .flegend span { display: inline-flex; align-items: center; gap: 6px; }
+  .flegend i { width: 14px; height: 14px; display: inline-block; border: 1.5px solid var(--accent); background: var(--accent-soft); }
+  .flegend i.rect { border-radius: 3px; border-color: var(--border); background: var(--raised); }
+
+  /* ===== Escalation ===== */
+  .esc-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .esc-table th, .esc-table td { padding: 10px 12px; text-align: left; vertical-align: top; }
+  .esc-table thead th { font-size: 11px; font-weight: 600; letter-spacing: .06em; color: var(--ink-3); text-transform: uppercase; border-bottom: 1px solid var(--border); }
+  .esc-table tbody tr { border-bottom: 1px solid var(--border); }
+  .esc-table .lvl { font-weight: 700; color: var(--accent); font-family: var(--mono); }
+
+  /* ===== Checklist ===== */
+  .checklist { list-style: none; }
+  .checklist li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .checklist li:last-child { border-bottom: none; }
+  .chk-mark { width: 18px; height: 18px; border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; }
+  .chk-mark.done { background: var(--ok); color: #fff; }
+  .chk-mark.pending { background: #FFFBEB; border: 1.5px solid var(--warn); color: var(--warn); }
+  .checklist li.pending { color: var(--ink-2); }
+  .callout { display: flex; gap: 12px; padding: 14px 16px; margin: 16px 0; border-radius: var(--r-sm); font-size: 14px; border-left: 3px solid var(--warn); background: #FFFBEB; }
+  .callout .icon { font-weight: 700; color: var(--warn); font-family: var(--mono); }
+  .callout strong { display: block; font-size: 13px; margin-bottom: 2px; }
+
+  .doc-footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--border); }
+  .doc-footer a { display: block; padding: 14px 18px; min-width: 200px; border: 1px solid var(--border); border-radius: var(--r-md); text-decoration: none; color: var(--ink); font-weight: 600; font-size: 14px; background: var(--raised); transition: transform .18s var(--ease), box-shadow .18s var(--ease), border-color .18s var(--ease); }
+  .doc-footer a:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); border-color: var(--accent); }
+  .doc-footer a small { display: block; font-size: 11px; font-weight: 500; color: var(--ink-3); letter-spacing: .06em; }
+  .doc-footer .next { text-align: right; margin-left: auto; }
+  .mock-note { margin-top: 24px; font-size: 11px; color: var(--ink-3); }
+
+  @media (max-width: 1100px) {
+    .layout { grid-template-columns: 1fr; }
+    .nav { position: static; height: auto; padding: 20px 0 0; display: flex; gap: 16px; overflow-x: auto; }
+  }
+  @media (max-width: 768px) {
+    .header-meta, .phase-chip { display: none; }
+    .doc section { overflow-x: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+  @media (max-width: 480px) {
+    .doc-footer { flex-direction: column; }
+    .doc-footer a { min-width: 0; }
+    .doc-footer .next { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <a class="back" href="document-map.html">← ドキュメントマップ</a>
+  <div class="brand">本社NW更改<span>PJ</span></div>
+  <span class="phase-chip">PHASE 6 運用</span>
+  <div class="header-meta">PJ-2026-NW01 / 東京DC・本社3〜5F</div>
+</header>
+
+<div class="layout">
+  <nav class="nav" aria-label="このページの目次">
+    <a href="#monitor">監視項目一覧</a>
+    <a href="#flow">障害一次切り分け</a>
+    <a href="#maint">定期メンテナンス</a>
+    <a href="#escalation">エスカレーション</a>
+    <a href="#handover">運用引継チェックリスト</a>
+  </nav>
+
+  <main class="doc">
+    <h1>運用保守マニュアル</h1>
+    <div class="doc-meta">
+      <span class="badge ver">v0.9</span>
+      <span class="badge"><span class="dot"></span>レビュー中</span>
+      <span class="badge">最終更新 2026-06-10</span>
+      <span class="badge">作成: 佐藤（NW-G） / レビュー: 渡辺（情報システム部）</span>
+    </div>
+    <p class="lede">検収後の運用引き渡しに向けて作成中のマニュアル。監視の基準、障害発生時に誰が何を確認するか、定期メンテナンスの頻度、エスカレーション経路を1冊にまとめる。</p>
+
+    <section id="monitor">
+      <h2>1. 監視項目一覧</h2>
+      <table class="op-table">
+        <thead><tr><th>監視項目</th><th>方式</th><th class="num">間隔</th><th>閾値・基準</th></tr></thead>
+        <tbody>
+          <tr><td>死活監視</td><td>ping監視</td><td class="mono num">60秒</td><td>3回連続無応答でアラート発報</td></tr>
+          <tr><td>CPU使用率</td><td>SNMPポーリング</td><td class="mono num">5分</td><td class="mono">warn 80% / critical 95%</td></tr>
+          <tr><td>メモリ使用率</td><td>SNMPポーリング</td><td class="mono num">5分</td><td class="mono">warn 80% / critical 90%</td></tr>
+          <tr><td>インターフェース使用率</td><td>SNMPポーリング</td><td class="mono num">5分</td><td class="mono">warn 80%（REQ-P02準拠）</td></tr>
+          <tr><td>Syslog</td><td>常時受信（10.255.0.150）</td><td>常時</td><td>severity 0-3は即時通知、4（Warning）は日次集約</td></tr>
+          <tr><td>SNMPトラップ</td><td>常時受信（10.255.0.151）</td><td>常時</td><td>linkDown/linkUp・HA切替・電源異常などを即時通知</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="flow">
+      <h2>2. 障害一次切り分けフローチャート</h2>
+      <p class="note">例: 「インターネット接続不可」の申告を受けた場合の一次切り分け手順。ひし形は判断、矩形は実施するアクション。</p>
+      <div class="flow-wrap">
+        <svg class="flow-svg" viewBox="-12 0 724 640" role="img" aria-label="インターネット接続不可の一次切り分けフローチャート">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#A8A29E"></path>
+            </marker>
+          </defs>
+
+          <rect class="fnode-rect" x="220" y="10" width="260" height="46" rx="8"></rect>
+          <text class="flabel" x="350" y="38" text-anchor="middle">障害検知：インターネット接続不可の申告</text>
+
+          <path class="fedge" d="M350,56 L350,80" marker-end="url(#arrow)"></path>
+          <polygon class="fnode-diamond" points="350,80 470,135 350,190 230,135"></polygon>
+          <text class="flabel" x="350" y="128" text-anchor="middle">影響範囲は全拠点か、</text>
+          <text class="flabel" x="350" y="146" text-anchor="middle">一部フロアのみか？</text>
+
+          <path class="fedge" d="M470,135 L580,135" marker-end="url(#arrow)"></path>
+          <text class="fbranch-label" x="500" y="126">一部フロアのみ</text>
+          <rect class="fnode-rect" x="572" y="112" width="126" height="46" rx="8"></rect>
+          <text class="flabel" x="635" y="130" text-anchor="middle">該当フロアSW/AP</text>
+          <text class="flabel-cmd" x="635" y="145" text-anchor="middle">show int status</text>
+
+          <path class="fedge" d="M635,158 L635,200" marker-end="url(#arrow)"></path>
+          <rect class="fnode-rect terminal-ok" x="572" y="200" width="126" height="52" rx="8"></rect>
+          <text class="flabel" x="635" y="222" text-anchor="middle">ローカル障害として</text>
+          <text class="flabel" x="635" y="238" text-anchor="middle">一次対応・復旧</text>
+
+          <path class="fedge" d="M350,190 L350,222" marker-end="url(#arrow)"></path>
+          <text class="fbranch-label" x="362" y="210">全拠点</text>
+          <rect class="fnode-rect" x="220" y="222" width="260" height="46" rx="8"></rect>
+          <text class="flabel" x="350" y="242" text-anchor="middle">FW HA状態確認</text>
+          <text class="flabel-cmd" x="350" y="257" text-anchor="middle">get system ha status</text>
+
+          <path class="fedge" d="M350,268 L350,292" marker-end="url(#arrow)"></path>
+          <polygon class="fnode-diamond" points="350,292 460,342 350,392 240,342"></polygon>
+          <text class="flabel" x="350" y="347" text-anchor="middle">HA状態は正常か？</text>
+
+          <path class="fedge" d="M240,342 L128,342" marker-end="url(#arrow)"></path>
+          <text class="fbranch-label" x="170" y="333">異常</text>
+          <rect class="fnode-rect terminal-warn" x="2" y="318" width="126" height="52" rx="8"></rect>
+          <text class="flabel" x="65" y="340" text-anchor="middle">FW障害と判断</text>
+          <text class="flabel" x="65" y="356" text-anchor="middle">切戻し確認・L2昇格</text>
+
+          <path class="fedge" d="M350,392 L350,416" marker-end="url(#arrow)"></path>
+          <text class="fbranch-label" x="362" y="406">正常</text>
+          <rect class="fnode-rect" x="220" y="416" width="260" height="46" rx="8"></rect>
+          <text class="flabel" x="350" y="436" text-anchor="middle">BGPネイバー状態確認</text>
+          <text class="flabel-cmd" x="350" y="451" text-anchor="middle">show ip bgp summary</text>
+
+          <path class="fedge" d="M350,462 L350,486" marker-end="url(#arrow)"></path>
+          <polygon class="fnode-diamond" points="350,486 460,536 350,586 240,536"></polygon>
+          <text class="flabel" x="350" y="541" text-anchor="middle">ISP側ネイバーは</text>
+          <text class="flabel" x="350" y="557" text-anchor="middle">UPか？</text>
+
+          <path class="fedge" d="M460,536 L580,536" marker-end="url(#arrow)"></path>
+          <text class="fbranch-label" x="490" y="527">Down</text>
+          <rect class="fnode-rect terminal-warn" x="572" y="512" width="126" height="52" rx="8"></rect>
+          <text class="flabel" x="635" y="534" text-anchor="middle">ISP回線障害の疑い</text>
+          <text class="flabel" x="635" y="550" text-anchor="middle">契約ISP窓口へ連絡</text>
+
+          <path class="fedge" d="M350,586 L350,610" marker-end="url(#arrow)"></path>
+          <text class="fbranch-label" x="362" y="600">Up</text>
+          <rect class="fnode-rect" x="170" y="610" width="360" height="26" rx="8"></rect>
+          <text class="flabel" x="350" y="628" text-anchor="middle">自社機器内の経路異常の疑い → L2（NW-G）へ昇格・ログ採取</text>
+        </svg>
+      </div>
+      <div class="flegend">
+        <span><i class="rect"></i>アクション（矩形）</span>
+        <span><i style="border-radius:2px;transform:rotate(45deg)"></i>判断（ひし形）</span>
+        <span><i class="rect" style="background:#ECFDF5;border-color:var(--ok)"></i>一次対応で解決</span>
+        <span><i class="rect" style="background:#FFFBEB;border-color:var(--warn)"></i>上位・社外へ連絡</span>
+      </div>
+    </section>
+
+    <section id="maint">
+      <h2>3. 定期メンテナンス</h2>
+      <table class="op-table">
+        <thead><tr><th>頻度</th><th>実施内容</th><th>実施タイミング</th><th>担当</th></tr></thead>
+        <tbody>
+          <tr><td>日次</td><td>コンフィグバックアップの取得・差分確認</td><td class="mono">毎営業日 9:00</td><td>L1 NOC</td></tr>
+          <tr><td>週次</td><td>CPU/メモリ/IF使用率のリソースレポート確認</td><td class="mono">毎週月曜 10:00</td><td>NW-G</td></tr>
+          <tr><td>月次</td><td>ベンダーセキュリティアドバイザリの確認・パッチ適用要否判断</td><td class="mono">毎月第1営業日</td><td>NW-G</td></tr>
+          <tr><td>年次</td><td>冗長切替試験（FW/コア/ISPのフェイルオーバ実機検証）</td><td class="mono">年1回（次回2027-06予定）</td><td>NW-G・ベンダー</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="escalation">
+      <h2>4. エスカレーション</h2>
+      <table class="esc-table">
+        <thead><tr><th>レベル</th><th>担当</th><th>役割</th><th>対応時間</th><th>連絡先</th></tr></thead>
+        <tbody>
+          <tr><td class="lvl">L1</td><td>NOC</td><td>一次切り分け・監視アラート初動対応</td><td>24/365</td><td class="mono">内線 1100</td></tr>
+          <tr><td class="lvl">L2</td><td>NW-G 佐藤</td><td>二次切り分け・機器設定変更の判断</td><td>平日 9:00-18:00（時間外は輪番）</td><td class="mono">内線 2200</td></tr>
+          <tr><td class="lvl">L3</td><td>機器ベンダーTAC</td><td>HW障害・ソフトウェア不具合の専門切り分け</td><td>契約内（24/365）</td><td class="mono">契約番号 TAC-JP-000000</td></tr>
+        </tbody>
+      </table>
+      <div class="callout">
+        <span class="icon">!</span>
+        <div><strong>連絡順序</strong>必ずL1→L2→L3の順にエスカレーションする。ISP回線起因が疑われる場合はL2判断のうえISP窓口（契約書別紙）へ並行連絡する。</div>
+      </div>
+    </section>
+
+    <section id="handover">
+      <h2>5. 運用引継チェックリスト</h2>
+      <p class="note">検収・運用引継フェーズ（〜2026-07-31）完了に向けた条件。2026-06-10時点で2項目が未完。</p>
+      <ul class="checklist" id="checklist"></ul>
+    </section>
+  </main>
+</div>
+
+<div class="wrap" style="max-width:1180px;margin:0 auto;padding:0 24px;">
+  <nav class="doc-footer" aria-label="前後のドキュメント">
+    <a class="prev" href="project-mgmt.html"><small>前の工程</small>WBS・課題管理表</a>
+    <a class="next" href="document-map.html"><small>次の工程</small>ドキュメントマップ</a>
+  </nav>
+  <p class="mock-note">本ページはUIデザイン案のモックアップです。機器名・IPアドレス・人名などのデータはすべて架空です。</p>
+</div>
+
+<script>
+"use strict";
+
+/* 実運用では運用引継チェックリスト（別台帳）から差し替える想定のダミーデータ */
+const HANDOVER_ITEMS = [
+  { label: "監視項目・閾値の設定投入完了", done: true },
+  { label: "Syslog/SNMPトラップの転送先設定完了", done: true },
+  { label: "構成情報の台帳（パラメータシート）最新化完了", done: true },
+  { label: "運用マニュアル本書のレビュー完了", done: false },
+  { label: "L2/L3エスカレーション体制の関係者合意完了", done: false },
+  { label: "定期メンテナンス計画表への組込み完了", done: true }
+];
+
+const checklist = document.getElementById("checklist");
+checklist.innerHTML = HANDOVER_ITEMS.map(item => `<li class="${item.done ? "done" : "pending"}">
+  <span class="chk-mark ${item.done ? "done" : "pending"}">${item.done ? "✓" : "!"}</span>
+  <span>${item.label}</span>
+</li>`).join("");
+</script>
+</body>
+</html>

@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WBS・課題管理表 | 本社NW更改PJ</title>
+<style>
+  :root {
+    --surface: #FAFAF9;
+    --raised: #FFFFFF;
+    --ink: #1C1917;
+    --ink-2: #57534E;
+    --ink-3: #A8A29E;
+    --border: #E7E5E4;
+    --accent: #BE185D;
+    --accent-soft: #FDF2F8;
+    --ok: #10B981;
+    --warn: #F59E0B;
+    --error: #EF4444;
+    --info: #3B82F6;
+    --neutral: #94A3B8;
+    --code-bg: #0F172A;
+    --code-ink: #E2E8F0;
+    --mono: "SF Mono", Menlo, Consolas, monospace;
+    --sans: "Hiragino Sans", "Noto Sans JP", sans-serif;
+    --r-sm: 6px; --r-md: 10px; --r-full: 999px;
+    --shadow-1: 0 1px 3px rgba(0,0,0,.06);
+    --shadow-2: 0 8px 30px rgba(0,0,0,.12);
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: var(--sans); font-size: 15px; line-height: 1.8; color: var(--ink); background: var(--surface); }
+  .mono { font-family: var(--mono); font-feature-settings: "tnum"; }
+  .num { text-align: right; }
+
+  .site-header { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 20px; height: 56px; padding: 0 24px; background: rgba(250,250,249,.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .site-header .back { font-size: 13px; color: var(--ink-2); text-decoration: none; transition: color .15s var(--ease); }
+  .site-header .back:hover { color: var(--accent); }
+  .brand { font-weight: 700; font-size: 15px; letter-spacing: -.01em; }
+  .brand span { color: var(--accent); }
+  .phase-chip { padding: 3px 12px; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; color: var(--accent); background: var(--accent-soft); border-radius: var(--r-full); }
+  .header-meta { margin-left: auto; font-size: 12px; color: var(--ink-2); }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 40px 24px 64px; }
+  h1 { font-size: 28px; font-weight: 700; letter-spacing: -.01em; line-height: 1.3; }
+  p.lede { font-size: 14.5px; color: var(--ink-2); max-width: 70ch; margin: 14px 0 28px; }
+  .doc-meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 28px; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; font-size: 12px; font-weight: 500; border-radius: var(--r-full); border: 1px solid var(--border); background: var(--raised); color: var(--ink-2); }
+  .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
+  .badge.ver { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+  section { margin-bottom: 56px; }
+  h2 { font-size: 20px; font-weight: 600; margin-bottom: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  p.note { font-size: 13px; color: var(--ink-2); margin: 10px 0 16px; }
+
+  /* ===== WBS Gantt ===== */
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: var(--ink-2); margin-bottom: 14px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 14px; height: 8px; border-radius: 3px; background: var(--accent-soft); display: inline-block; }
+  .legend i.done { background: var(--accent); }
+  .legend .diamond { color: var(--accent); font-family: var(--mono); }
+  .legend .todayl { width: 2px; height: 12px; background: var(--accent); display: inline-block; }
+
+  .gantt-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--raised); box-shadow: var(--shadow-1); }
+  .gantt { min-width: 780px; }
+  .gantt-row { display: grid; grid-template-columns: 56px 232px 96px 1fr 52px; align-items: center; min-height: 34px; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .gantt-row:last-child { border-bottom: none; }
+  .gantt-row.head { min-height: 40px; font-size: 11px; font-weight: 600; letter-spacing: .06em; color: var(--ink-3); text-transform: uppercase; background: #F5F5F4; }
+  .gantt-row.phase { font-weight: 700; background: #FAFAF9; }
+  .gantt-row .wbs { padding-left: 12px; }
+  .gantt-row.task .wbs { padding-left: 22px; color: var(--ink-2); font-weight: 400; }
+  .gantt-row .tname { padding-right: 8px; }
+  .gantt-row .owner { color: var(--ink-2); font-size: 12.5px; }
+  .gantt-row .pctcol { padding-right: 12px; }
+  .col-timeline { position: relative; height: 100%; min-height: 34px; }
+  .today-line { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); z-index: 2; }
+  .bar { position: absolute; top: 50%; transform: translateY(-50%); height: 12px; border-radius: 4px; background: var(--accent-soft); overflow: hidden; }
+  .gantt-row.phase .bar { height: 16px; }
+  .bar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); }
+  .month-tick { position: absolute; top: 0; font-size: 11px; color: var(--ink-3); transform: translateX(2px); }
+  .milestone { position: absolute; top: 2px; font-size: 13px; color: var(--accent); font-family: var(--mono); transform: translateX(-50%); cursor: default; }
+
+  /* ===== Issue table ===== */
+  .filters { display: flex; gap: 8px; margin-bottom: 16px; }
+  .chip { padding: 5px 14px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); background: var(--raised); border: 1px solid var(--border); border-radius: var(--r-full); cursor: pointer; transition: color .15s var(--ease), border-color .15s var(--ease), background .15s var(--ease); }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+  .chip.active { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+  .issue-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .issue-table th, .issue-table td { padding: 10px 12px; text-align: left; vertical-align: top; }
+  .issue-table thead th { font-size: 11px; font-weight: 600; letter-spacing: .06em; color: var(--ink-3); text-transform: uppercase; border-bottom: 1px solid var(--border); }
+  .issue-table tbody tr { border-bottom: 1px solid var(--border); transition: background .12s; }
+  .issue-table tbody tr:hover { background: #F5F5F4; }
+  .issue-table tbody tr.is-hidden { display: none; }
+  .prio { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 12.5px; }
+  .prio::before { font-size: 10px; }
+  .prio.high { color: var(--error); } .prio.high::before { content: "▲"; }
+  .prio.mid { color: var(--warn); } .prio.mid::before { content: "▲"; }
+  .prio.low { color: var(--neutral); } .prio.low::before { content: "●"; }
+  .state { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
+  .state::before { content: "●"; font-size: 9px; }
+  .state.closed { color: var(--ok); } .state.closed::before { color: var(--ok); }
+  .state.inprogress { color: var(--ink-2); } .state.inprogress::before { color: var(--warn); }
+  .state.waiting { color: var(--ink-2); } .state.waiting::before { color: var(--info); }
+
+  .doc-footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--border); }
+  .doc-footer a { display: block; padding: 14px 18px; min-width: 200px; border: 1px solid var(--border); border-radius: var(--r-md); text-decoration: none; color: var(--ink); font-weight: 600; font-size: 14px; background: var(--raised); transition: transform .18s var(--ease), box-shadow .18s var(--ease), border-color .18s var(--ease); }
+  .doc-footer a:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); border-color: var(--accent); }
+  .doc-footer a small { display: block; font-size: 11px; font-weight: 500; color: var(--ink-3); letter-spacing: .06em; }
+  .doc-footer .next { text-align: right; margin-left: auto; }
+  .mock-note { margin-top: 24px; font-size: 11px; color: var(--ink-3); }
+
+  @media (max-width: 1100px) {
+    .gantt-row { grid-template-columns: 50px 190px 84px 1fr 48px; }
+  }
+  @media (max-width: 768px) {
+    .header-meta, .phase-chip { display: none; }
+    section { overflow-x: auto; }
+    .issue-table { min-width: 640px; }
+    .filters { flex-wrap: wrap; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+  @media (max-width: 480px) {
+    .doc-footer { flex-direction: column; }
+    .doc-footer a { min-width: 0; }
+    .doc-footer .next { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <a class="back" href="document-map.html">← ドキュメントマップ</a>
+  <div class="brand">本社NW更改<span>PJ</span></div>
+  <span class="phase-chip">CROSS-PHASE 横断管理</span>
+  <div class="header-meta">PJ-2026-NW01 / 東京DC・本社3〜5F</div>
+</header>
+
+<div class="wrap">
+  <main>
+    <h1>WBS・課題管理表</h1>
+    <div class="doc-meta">
+      <span class="badge ver">週次更新</span>
+      <span class="badge"><span class="dot"></span>進行中</span>
+      <span class="badge">基準日 2026-06-10</span>
+      <span class="badge">作成: 山田（PM） / 更新: 佐藤（NW-G）</span>
+    </div>
+    <p class="lede">6フェーズの進捗を1本の時間軸で見渡し、今この瞬間（本日線）どこまで進んでいるかを一目で把握する。下段は現在対応中の課題を優先度でトリアージする。</p>
+
+    <section aria-label="WBSガントチャート">
+      <h2>WBSガントチャート</h2>
+      <p class="note">2026-01〜2026-08。<span class="mono">縦線</span>は本日（2026-06-10）。バーの濃色部分が完了、淡色部分が残作業。</p>
+      <div class="legend">
+        <span><i></i>残作業</span>
+        <span><i class="done"></i>完了</span>
+        <span><span class="diamond">◆</span>マイルストーン</span>
+        <span><span class="todayl"></span>本日線（2026-06-10）</span>
+      </div>
+      <div class="gantt-scroll">
+        <div class="gantt" id="gantt"></div>
+      </div>
+    </section>
+
+    <section aria-label="課題管理表">
+      <h2>課題管理表</h2>
+      <p class="note">2026-06-10時点で起票されている課題。優先度は影響範囲とスケジュールへの逼迫度から判定。</p>
+      <div class="filters" role="group" aria-label="課題フィルタ">
+        <button class="chip active" data-filter="all">すべて</button>
+        <button class="chip" data-filter="inprogress">対応中のみ</button>
+        <button class="chip" data-filter="high">高優先度</button>
+      </div>
+      <table class="issue-table">
+        <thead><tr><th>ID</th><th>起票日</th><th>課題</th><th>影響</th><th>優先度</th><th>担当</th><th>期限</th><th>状態</th></tr></thead>
+        <tbody id="issueBody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <nav class="doc-footer" aria-label="前後のドキュメント">
+    <a class="prev" href="test-spec.html"><small>前の工程</small>試験仕様書・結果報告書</a>
+    <a class="next" href="ops-manual.html"><small>次の工程</small>運用保守マニュアル</a>
+  </nav>
+  <p class="mock-note">本ページはUIデザイン案のモックアップです。機器名・IPアドレス・人名などのデータはすべて架空です。</p>
+</div>
+
+<script>
+"use strict";
+
+/* 実運用ではPJ管理ツール（WBS/課題管理台帳）から差し替える想定のダミーデータ */
+const RANGE_START = new Date(2026, 0, 1);
+const RANGE_END = new Date(2026, 7, 31);
+const TODAY = new Date(2026, 5, 10);
+const MONTHS = ["01", "02", "03", "04", "05", "06", "07", "08"];
+
+const PHASES = [
+  { id: "1", name: "要件定義", start: "2026-01-13", end: "2026-02-13", progress: 100, tasks: [
+    { wbs: "1.1", name: "要件ヒアリング・整理", owner: "田中・鈴木", start: "2026-01-13", end: "2026-01-30", progress: 100 },
+    { wbs: "1.2", name: "要件定義書作成・承認", owner: "田中", start: "2026-01-26", end: "2026-02-13", progress: 100 }
+  ] },
+  { id: "2", name: "基本設計", start: "2026-02-16", end: "2026-03-27", progress: 100, tasks: [
+    { wbs: "2.1", name: "物理/論理設計とりまとめ", owner: "田中・鈴木", start: "2026-02-16", end: "2026-03-13", progress: 100 },
+    { wbs: "2.2", name: "方式比較検討・承認", owner: "鈴木", start: "2026-03-09", end: "2026-03-27", progress: 100 }
+  ] },
+  { id: "3", name: "詳細設計", start: "2026-03-30", end: "2026-05-01", progress: 100, tasks: [
+    { wbs: "3.1", name: "機器別詳細設計", owner: "田中・鈴木", start: "2026-03-30", end: "2026-04-24", progress: 100 },
+    { wbs: "3.2", name: "パラメータシート作成・承認", owner: "鈴木", start: "2026-04-20", end: "2026-05-01", progress: 100 }
+  ] },
+  { id: "4", name: "構築・移行", start: "2026-05-07", end: "2026-06-12", progress: 85, tasks: [
+    { wbs: "4.1", name: "機器初期設定・ラック搭載", owner: "高橋・伊藤", start: "2026-05-07", end: "2026-05-29", progress: 100 },
+    { wbs: "4.2", name: "疎通確認・切替リハーサル", owner: "高橋・伊藤", start: "2026-05-25", end: "2026-06-05", progress: 100 },
+    { wbs: "4.3", name: "本番切替（06-06夜間）・旧機撤去", owner: "高橋・伊藤", start: "2026-06-06", end: "2026-06-12", progress: 70 }
+  ] },
+  { id: "5", name: "試験", start: "2026-05-25", end: "2026-06-26", progress: 65, tasks: [
+    { wbs: "5.1", name: "単体・結合試験", owner: "高橋・伊藤", start: "2026-05-25", end: "2026-06-03", progress: 100 },
+    { wbs: "5.2", name: "障害試験・結果報告", owner: "高橋・伊藤", start: "2026-06-05", end: "2026-06-26", progress: 55 }
+  ] },
+  { id: "6", name: "運用引継", start: "2026-06-29", end: "2026-07-31", progress: 0, tasks: [
+    { wbs: "6.1", name: "運用マニュアル作成・引継・検収", owner: "佐藤・渡辺", start: "2026-06-29", end: "2026-07-31", progress: 0 }
+  ] }
+];
+
+const MILESTONES = [
+  { date: "2026-03-27", label: "基本設計承認" },
+  { date: "2026-05-01", label: "詳細設計承認" },
+  { date: "2026-06-06", label: "切替" },
+  { date: "2026-07-31", label: "検収" }
+];
+
+function pct(dateStr) {
+  const d = new Date(dateStr);
+  return (d - RANGE_START) / (RANGE_END - RANGE_START) * 100;
+}
+
+function timelineHtml(start, end, progress, todayPct) {
+  const left = pct(start);
+  const width = Math.max(0.6, pct(end) - left);
+  return `<div class="col-timeline"><div class="today-line" style="left:${todayPct}%"></div><div class="bar" style="left:${left}%;width:${width}%"><div class="fill" style="width:${progress}%"></div></div></div>`;
+}
+
+function buildGantt() {
+  const gantt = document.getElementById("gantt");
+  const todayPct = pct(TODAY.toISOString().slice(0, 10));
+  let html = `<div class="gantt-row head"><div class="wbs">WBS</div><div class="tname">タスク</div><div class="owner">担当</div><div class="col-timeline">${MONTHS.map((m, i) => `<span class="month-tick" style="left:${pct(`2026-${m}-01`)}%">${m}月</span>`).join("")}${MILESTONES.map(ms => `<span class="milestone" style="left:${pct(ms.date)}%" title="${ms.label} ${ms.date}">◆</span>`).join("")}</div><div class="pctcol num">進捗</div></div>`;
+  PHASES.forEach(ph => {
+    html += `<div class="gantt-row phase"><div class="wbs mono">${ph.id}</div><div class="tname">${ph.name}</div><div class="owner"></div>${timelineHtml(ph.start, ph.end, ph.progress, todayPct)}<div class="pctcol num mono">${ph.progress}%</div></div>`;
+    ph.tasks.forEach(t => {
+      html += `<div class="gantt-row task"><div class="wbs mono">${t.wbs}</div><div class="tname">${t.name}</div><div class="owner">${t.owner}</div>${timelineHtml(t.start, t.end, t.progress, todayPct)}<div class="pctcol num mono">${t.progress}%</div></div>`;
+    });
+  });
+  gantt.innerHTML = html;
+}
+buildGantt();
+
+const ISSUES = [
+  { id: "ISS-001", filed: "2026-02-02", issue: "ISP-B（バックアップ回線）の開通が当初予定より3週間遅延", impact: "障害試験(FT-03/FT-06)のスケジュール調整が必要", prio: "mid", owner: "佐藤", due: "2026-05-15", state: "closed" },
+  { id: "ISS-002", filed: "2026-03-05", issue: "Catalyst 9300-48Pの納期が1ヶ月遅延（半導体供給影響）", impact: "詳細設計・構築フェーズの着手遅延リスク", prio: "high", owner: "山田", due: "2026-04-10", state: "closed" },
+  { id: "ISS-003", filed: "2026-05-20", issue: "5F EPS室（機器室）の夏季室温上昇、空調能力不足の懸念", impact: "機器熱暴走・故障リスク（REQ-A01）", prio: "high", owner: "高橋", due: "2026-06-20", state: "inprogress" },
+  { id: "ISS-004", filed: "2026-04-02", issue: "VoIP用QoS方針（DSCP EF優先）について発注者側の最終確認待ち", impact: "QoS設定の投入タイミングに影響", prio: "mid", owner: "渡辺", due: "2026-06-15", state: "waiting" },
+  { id: "ISS-005", filed: "2026-05-28", issue: "切替当日（06-06夜間）の店舗POSシステム停止時間帯の顧客調整", impact: "切替作業ウィンドウ（REQ-C01）との整合", prio: "high", owner: "渡辺", due: "2026-06-05", state: "closed" },
+  { id: "ISS-006", filed: "2026-06-02", issue: "WLC01ファームウェアの既知不具合（AP再joinが稀に遅延）を確認中", impact: "無線切替直後に一時的な接続遅延の可能性", prio: "mid", owner: "伊藤", due: "2026-06-18", state: "inprogress" },
+  { id: "ISS-007", filed: "2026-06-08", issue: "撤去する旧Catalyst 3750-Xの産業廃棄物マニフェスト手配", impact: "検収前の現地撤去完了に影響", prio: "low", owner: "高橋", due: "2026-07-10", state: "inprogress" },
+  { id: "ISS-008", filed: "2026-05-15", issue: "SNMPv3移行に伴い監視ツール側の認証情報を更新する必要あり", impact: "移行期間中の監視欠測リスク", prio: "mid", owner: "鈴木", due: "2026-06-14", state: "waiting" },
+  { id: "ISS-009", filed: "2026-04-18", issue: "ラックA-03の電源容量、増設分を含め再確認が必要と判明", impact: "電源冗長設計（REQ-A01）の見直し要否", prio: "mid", owner: "田中", due: "2026-05-01", state: "closed" },
+  { id: "ISS-010", filed: "2026-06-06", issue: "5F無線チャネル設計、隣接テナントとの電波干渉を再調査", impact: "無線品質（REQ-P01）への影響懸念", prio: "mid", owner: "伊藤", due: "2026-06-25", state: "inprogress" }
+];
+
+const PRIO_LABEL = { high: "高", mid: "中", low: "低" };
+const STATE_LABEL = { inprogress: "対応中", waiting: "回答待ち", closed: "クローズ" };
+
+const issueBody = document.getElementById("issueBody");
+issueBody.innerHTML = ISSUES.map(i => `<tr data-prio="${i.prio}" data-state="${i.state}">
+  <td class="mono">${i.id}</td>
+  <td class="mono">${i.filed}</td>
+  <td>${i.issue}</td>
+  <td>${i.impact}</td>
+  <td><span class="prio ${i.prio}">${PRIO_LABEL[i.prio]}</span></td>
+  <td>${i.owner}</td>
+  <td class="mono">${i.due}</td>
+  <td><span class="state ${i.state}">${STATE_LABEL[i.state]}</span></td>
+</tr>`).join("");
+
+const chips = [...document.querySelectorAll(".chip")];
+const rows = [...issueBody.querySelectorAll("tr")];
+chips.forEach(chip => {
+  chip.addEventListener("click", () => {
+    chips.forEach(c => c.classList.remove("active"));
+    chip.classList.add("active");
+    const f = chip.dataset.filter;
+    rows.forEach(row => {
+      const show = f === "all" || (f === "inprogress" && row.dataset.state === "inprogress") || (f === "high" && row.dataset.prio === "high");
+      row.classList.toggle("is-hidden", !show);
+    });
+  });
+});
+</script>
+</body>
+</html>

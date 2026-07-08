@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ラック搭載図・ポート収容表 | 本社NW更改PJ</title>
+<style>
+  /* ===== Design Tokens（ブリーフ§2準拠） ===== */
+  :root {
+    --surface: #FAFAF9;
+    --raised: #FFFFFF;
+    --ink: #1C1917;
+    --ink-2: #57534E;
+    --ink-3: #A8A29E;
+    --border: #E7E5E4;
+    --accent: #BE185D;
+    --accent-soft: #FDF2F8;
+    --ok: #10B981;
+    --warn: #F59E0B;
+    --error: #EF4444;
+    --info: #3B82F6;
+    --neutral: #94A3B8;
+    --code-bg: #0F172A;
+    --code-ink: #E2E8F0;
+    --mono: "SF Mono", Menlo, Consolas, monospace;
+    --sans: "Hiragino Sans", "Noto Sans JP", sans-serif;
+    --r-sm: 6px; --r-md: 10px; --r-full: 999px;
+    --shadow-1: 0 1px 3px rgba(0,0,0,.06);
+    --shadow-2: 0 8px 30px rgba(0,0,0,.12);
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+  body { font-family: var(--sans); font-size: 15px; line-height: 1.8; color: var(--ink); background: var(--surface); }
+  .mono { font-family: var(--mono); font-feature-settings: "tnum"; }
+  .num { text-align: right; }
+
+  /* ===== Header（ブリーフ§3共通） ===== */
+  .site-header {
+    position: sticky; top: 0; z-index: 50;
+    display: flex; align-items: center; gap: 20px;
+    height: 56px; padding: 0 24px;
+    background: rgba(250,250,249,.85); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .site-header .back { font-size: 13px; color: var(--ink-2); text-decoration: none; transition: color .15s var(--ease); }
+  .site-header .back:hover { color: var(--accent); }
+  .brand { font-weight: 700; font-size: 15px; letter-spacing: -.01em; }
+  .brand span { color: var(--accent); }
+  .phase-chip { padding: 3px 12px; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; color: var(--accent); background: var(--accent-soft); border-radius: var(--r-full); }
+  .header-meta { margin-left: auto; font-size: 12px; color: var(--ink-2); }
+  @media (max-width: 768px) { .header-meta, .phase-chip { display: none; } }
+
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 40px 24px 96px; }
+  h1 { font-size: 28px; font-weight: 700; letter-spacing: -.01em; line-height: 1.3; }
+  .doc-meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 20px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 10px; font-size: 12px; font-weight: 500;
+    border-radius: var(--r-full); border: 1px solid var(--border);
+    background: var(--raised); color: var(--ink-2);
+  }
+  .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+  .badge.ver { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  p.lead { font-size: 14.5px; color: var(--ink-2); max-width: 76ch; margin-bottom: 28px; }
+
+  h2 { font-size: 16px; font-weight: 600; margin-bottom: 12px; }
+
+  /* ===== 2カラムレイアウト ===== */
+  .layout2 { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 32px; align-items: start; }
+  .rack-col { position: sticky; top: 76px; }
+  .rack-wrap { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--raised); padding: 16px 12px; box-shadow: var(--shadow-1); }
+  svg.rack { width: 100%; height: auto; display: block; }
+
+  .u-eq rect { fill: var(--raised); stroke: var(--ink-3); stroke-width: 1.2; cursor: pointer; transition: stroke .15s var(--ease), fill .15s var(--ease), stroke-width .15s var(--ease); }
+  .u-eq.hi rect { stroke: var(--accent); stroke-width: 2; fill: var(--accent-soft); }
+  .u-guide rect { fill: #F5F5F4; stroke: var(--border); stroke-width: 1; }
+  .u-blank { fill: url(#hatch); stroke: var(--border); stroke-width: 1; }
+  .u-text { font-size: 12px; fill: var(--ink); text-anchor: middle; pointer-events: none; }
+  .u-text.sub { fill: var(--ink-2); font-size: 12px; }
+  .u-scale { font-size: 12px; fill: var(--ink-3); text-anchor: end; font-family: var(--mono); }
+  .u-tick { stroke: var(--border); stroke-width: 1; }
+  .pdu { fill: #F5F5F4; stroke: var(--border); stroke-width: 1; }
+  .pdu-label { font-size: 12px; fill: var(--ink-3); font-family: var(--mono); text-anchor: middle; }
+  .rack-frame { fill: none; stroke: var(--ink-3); stroke-width: 1.6; }
+
+  .legend-diagram { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; font-size: 12.5px; color: var(--ink-2); }
+  .legend-diagram .item { display: inline-flex; align-items: center; gap: 6px; }
+  .legend-diagram svg { width: 22px; height: 14px; flex-shrink: 0; }
+
+  .power-table, .port-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .power-table th, .power-table td, .port-table th, .port-table td { padding: 9px 10px; text-align: left; vertical-align: top; }
+  .power-table thead th, .port-table thead th { font-size: 11px; font-weight: 600; letter-spacing: .06em; color: var(--ink-3); text-transform: uppercase; border-bottom: 1px solid var(--border); }
+  .power-table tbody tr, .port-table tbody tr { border-bottom: 1px solid var(--border); transition: background .12s var(--ease); }
+  .power-table tbody tr:hover { background: #F5F5F4; }
+  .port-table tbody tr { cursor: pointer; }
+  .port-table tbody tr:hover, .port-table tbody tr.hi { background: var(--accent-soft); }
+  .power-table { margin-top: 8px; }
+
+  .port-col h2 { margin-top: 4px; }
+  .table-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-md); }
+  .port-table { min-width: 760px; }
+  .port-table thead th { position: sticky; top: 0; background: var(--raised); }
+
+  /* ===== フッタ（ブリーフ§3共通） ===== */
+  .doc-footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--border); }
+  .doc-footer a {
+    display: block; padding: 14px 18px; min-width: 200px;
+    border: 1px solid var(--border); border-radius: var(--r-md);
+    text-decoration: none; color: var(--ink); font-weight: 600; font-size: 14px;
+    background: var(--raised); transition: transform .18s var(--ease), box-shadow .18s var(--ease), border-color .18s var(--ease);
+  }
+  .doc-footer a:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); border-color: var(--accent); }
+  .doc-footer a small { display: block; font-size: 11px; font-weight: 500; color: var(--ink-3); letter-spacing: .06em; }
+  .doc-footer .next { text-align: right; margin-left: auto; }
+  .mock-note { margin-top: 24px; font-size: 11px; color: var(--ink-3); }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 1100px) {
+    .layout2 { grid-template-columns: minmax(0, 1fr); }
+    .rack-col { position: static; max-width: 360px; }
+  }
+  @media (max-width: 768px) {
+    .header-meta { display: none; }
+    .rack-col { max-width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+    html { scroll-behavior: auto; }
+  }
+  @media (max-width: 480px) {
+    .doc-footer { flex-direction: column; }
+    .doc-footer a { min-width: 0; }
+    .doc-footer .next { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <a class="back" href="document-map.html">← ドキュメントマップ</a>
+  <div class="brand">本社NW更改<span>PJ</span></div>
+  <span class="phase-chip">PHASE 3 詳細設計</span>
+  <div class="header-meta">PJ-2026-NW01 / 東京DC・本社3〜5F</div>
+</header>
+
+<main class="wrap">
+  <h1>ラック搭載図・ポート収容表</h1>
+  <div class="doc-meta">
+    <span class="badge ver">v1.1</span>
+    <span class="badge"><span class="dot"></span>承認済</span>
+    <span class="badge">最終更新 2026-04-24</span>
+    <span class="badge">作成: 田中・鈴木（NW-G） / 承認: 佐藤（NW-G）</span>
+  </div>
+  <p class="lead">ラックA-03（42U）の搭載位置とケーブル収容の対応関係を示す。表の行にホバーするとラック図の該当機器が、ラック図の機器にホバーすると表の該当行がハイライトされる。</p>
+
+  <div class="layout2">
+    <section class="rack-col" aria-label="ラック搭載図">
+      <h2>ラックA-03 正面図（42U）</h2>
+      <div class="rack-wrap">
+        <svg class="rack" viewBox="0 0 300 720" role="img" aria-label="ラックA-03 42U正面図">
+          <defs>
+            <pattern id="hatch" width="6" height="6" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+              <rect width="6" height="6" fill="#FAFAF9"/>
+              <line x1="0" y1="0" x2="0" y2="6" stroke="#E7E5E4" stroke-width="2"/>
+            </pattern>
+          </defs>
+
+          <rect class="rack-frame" x="70" y="20" width="176" height="672" rx="2"/>
+          <rect class="pdu" x="46" y="20" width="18" height="672"/>
+          <rect class="pdu" x="250" y="20" width="18" height="672"/>
+          <text class="pdu-label" x="55" y="360" transform="rotate(-90 55 360)">PDU-A系</text>
+          <text class="pdu-label" x="259" y="360" transform="rotate(-90 259 360)">PDU-B系</text>
+
+          <!-- U目盛（占有スロットに付与、間引きは空きU側で対応） -->
+          <text class="u-scale" x="38" y="48">U42-40</text>
+          <text class="u-scale" x="38" y="95">U38</text>
+          <text class="u-scale" x="38" y="127">U36</text>
+          <text class="u-scale" x="38" y="143">U35</text>
+          <text class="u-scale" x="38" y="175">U33</text>
+          <text class="u-scale" x="38" y="191">U32</text>
+          <text class="u-scale" x="38" y="220">U30</text>
+          <text class="u-scale" x="38" y="300">U25</text>
+          <text class="u-scale" x="38" y="351">U22</text>
+          <text class="u-scale" x="38" y="367">U21</text>
+          <text class="u-scale" x="38" y="383">U20</text>
+          <text class="u-scale" x="38" y="460">U15</text>
+          <text class="u-scale" x="38" y="540">U10</text>
+          <text class="u-scale" x="38" y="620">U5</text>
+          <text class="u-scale" x="38" y="680">U1-2</text>
+
+          <!-- 光パッチパネル U42-40 -->
+          <g class="u-eq" data-host="PatchPanel" tabindex="0" role="img" aria-label="光パッチパネル U42-40">
+            <rect x="70" y="20" width="176" height="48" rx="3"/>
+            <text class="u-text" x="158" y="40" style="font-weight:700">光パッチパネル</text>
+            <text class="u-text sub" x="158" y="58">ISP-A/B上流 光成端</text>
+          </g>
+          <rect class="u-blank" x="70" y="68" width="176" height="16"/>
+          <g class="u-guide"><rect x="70" y="84" width="176" height="16"/><text class="u-text" x="158" y="95">ケーブルガイド</text></g>
+          <rect class="u-blank" x="70" y="100" width="176" height="16"/>
+
+          <!-- RTR01/02 -->
+          <g class="u-eq" data-host="RTR01" tabindex="0" role="img" aria-label="RTR01 ISR4451-X"><rect x="70" y="116" width="176" height="16"/><text class="u-text" x="158" y="127">RTR01 ISR4451-X</text></g>
+          <g class="u-eq" data-host="RTR02" tabindex="0" role="img" aria-label="RTR02 ISR4451-X"><rect x="70" y="132" width="176" height="16"/><text class="u-text" x="158" y="143">RTR02 ISR4451-X</text></g>
+          <rect class="u-blank" x="70" y="148" width="176" height="16"/>
+
+          <!-- FW01/02 -->
+          <g class="u-eq" data-host="FW01" tabindex="0" role="img" aria-label="FW01 FortiGate200F"><rect x="70" y="164" width="176" height="16"/><text class="u-text" x="158" y="175">FW01 FortiGate200F</text></g>
+          <g class="u-eq" data-host="FW02" tabindex="0" role="img" aria-label="FW02 FortiGate200F"><rect x="70" y="180" width="176" height="16"/><text class="u-text" x="158" y="191">FW02 FortiGate200F</text></g>
+
+          <!-- U31-U23 空き（将来増設用） -->
+          <rect class="u-blank" x="70" y="196" width="176" height="144"/>
+          <line class="u-tick" x1="64" y1="220" x2="70" y2="220"/>
+          <line class="u-tick" x1="64" y1="300" x2="70" y2="300"/>
+          <text class="u-text sub" x="158" y="272" style="fill:var(--ink-3)">空き（将来増設用）</text>
+
+          <!-- Core-SW01/02 -->
+          <g class="u-eq" data-host="Core-SW01" tabindex="0" role="img" aria-label="Core-SW01 Catalyst9300-48P"><rect x="70" y="340" width="176" height="16"/><text class="u-text" x="158" y="351">Core-SW01 C9300-48P</text></g>
+          <g class="u-eq" data-host="Core-SW02" tabindex="0" role="img" aria-label="Core-SW02 Catalyst9300-48P"><rect x="70" y="356" width="176" height="16"/><text class="u-text" x="158" y="367">Core-SW02 C9300-48P</text></g>
+          <g class="u-guide"><rect x="70" y="372" width="176" height="16"/><text class="u-text" x="158" y="383">ケーブルガイド</text></g>
+
+          <!-- U19-U3 空き（将来増設用） -->
+          <rect class="u-blank" x="70" y="388" width="176" height="272"/>
+          <line class="u-tick" x1="64" y1="460" x2="70" y2="460"/>
+          <line class="u-tick" x1="64" y1="540" x2="70" y2="540"/>
+          <line class="u-tick" x1="64" y1="620" x2="70" y2="620"/>
+          <text class="u-text sub" x="158" y="528" style="fill:var(--ink-3)">空き（将来増設用）</text>
+
+          <!-- 予備 U1-2（将来UPS用の確保区画。現状は非搭載のため相互ハイライト対象外） -->
+          <g class="u-guide"><rect x="70" y="660" width="176" height="32" rx="3"/><text class="u-text" x="158" y="680">予備（将来UPS）</text></g>
+        </svg>
+      </div>
+      <div class="legend-diagram" aria-hidden="true">
+        <span class="item"><svg><rect x="0" y="0" width="22" height="14" fill="#FFFFFF" stroke="#A8A29E"/></svg>搭載機器（ホバーで表と相互ハイライト）</span>
+        <span class="item"><svg><rect x="0" y="0" width="22" height="14" fill="#F5F5F4" stroke="#E7E5E4"/></svg>ケーブルガイド</span>
+        <span class="item"><svg><rect x="0" y="0" width="22" height="14" fill="url(#hatch)" stroke="#E7E5E4"/></svg>空きU</span>
+        <span class="item"><svg><rect x="0" y="0" width="22" height="14" fill="#F5F5F4" stroke="#E7E5E4"/></svg>PDU-A/B系（縦型2本）</span>
+      </div>
+
+      <h2 style="margin-top:28px">電源系統</h2>
+      <table class="power-table">
+        <thead><tr><th>機器</th><th>PSU1</th><th>PSU2</th></tr></thead>
+        <tbody>
+          <tr><td>RTR01</td><td>A系PDU</td><td>B系PDU</td></tr>
+          <tr><td>RTR02</td><td>A系PDU</td><td>B系PDU</td></tr>
+          <tr><td>FW01</td><td>A系PDU</td><td>B系PDU</td></tr>
+          <tr><td>FW02</td><td>A系PDU</td><td>B系PDU</td></tr>
+          <tr><td>Core-SW01</td><td>A系PDU</td><td>B系PDU</td></tr>
+          <tr><td>Core-SW02</td><td>A系PDU</td><td>B系PDU</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="port-col" aria-label="ポート収容表">
+      <h2>ポート収容表</h2>
+      <div class="table-scroll">
+        <table class="port-table">
+          <thead><tr><th>ケーブルID</th><th>自機器</th><th>自ポート</th><th>対向機器</th><th>対向ポート</th><th>ケーブル種別</th><th>用途</th></tr></thead>
+          <tbody id="portRows"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <nav class="doc-footer" aria-label="前後のドキュメント">
+    <a class="prev" href="detail-design.html"><small>前の工程</small>詳細設計書</a>
+    <a class="next" href="test-spec.html"><small>次の工程</small>試験仕様書・結果報告書</a>
+  </nav>
+  <p class="mock-note">本ページはUIデザイン案のモックアップです。機器名・IPアドレス・ケーブルIDなどのデータはすべて架空です。</p>
+</main>
+
+<script>
+  "use strict";
+  /* ---- ダミーデータ: 実運用ではケーブル管理台帳から差し替える ---- */
+  const PORTS = [
+    { id: "CBL-0001", self: "RTR01", sport: "Gi0/0/0", peer: "光パッチパネル", pport: "P-01", type: "OM4 LC-LC", use: "ISP-A（AS64496）上流", hosts: "RTR01 PatchPanel" },
+    { id: "CBL-0002", self: "RTR02", sport: "Gi0/0/0", peer: "光パッチパネル", pport: "P-02", type: "OM4 LC-LC", use: "ISP-B（AS64497）上流", hosts: "RTR02 PatchPanel" },
+    { id: "CBL-0003", self: "RTR01", sport: "Gi0/0/1", peer: "FW01", pport: "port1", type: "10G DAC", use: "インターネット主経路（ISP-A）", hosts: "RTR01 FW01" },
+    { id: "CBL-0004", self: "RTR02", sport: "Gi0/0/1", peer: "FW02", pport: "port1", type: "10G DAC", use: "インターネット主経路（ISP-B）", hosts: "RTR02 FW02" },
+    { id: "CBL-0005", self: "RTR01", sport: "Gi0/0/2", peer: "FW02", pport: "port2", type: "10G DAC", use: "インターネット経路（冗長）", hosts: "RTR01 FW02" },
+    { id: "CBL-0006", self: "RTR02", sport: "Gi0/0/2", peer: "FW01", pport: "port2", type: "10G DAC", use: "インターネット経路（冗長）", hosts: "RTR02 FW01" },
+    { id: "CBL-0007", self: "FW01", sport: "ha1", peer: "FW02", pport: "ha1", type: "Cat6A", use: "HA同期（heartbeat主）", hosts: "FW01 FW02" },
+    { id: "CBL-0008", self: "FW01", sport: "ha2", peer: "FW02", pport: "ha2", type: "Cat6A", use: "HA同期（heartbeat冗長）", hosts: "FW01 FW02" },
+    { id: "CBL-0009", self: "FW01", sport: "Gi0/0", peer: "Core-SW01", pport: "Te1/1/1", type: "10G DAC", use: "FW-コア主経路", hosts: "FW01 Core-SW01" },
+    { id: "CBL-0010", self: "FW02", sport: "Gi0/0", peer: "Core-SW01", pport: "Te1/1/2", type: "10G DAC", use: "FW-コア主経路", hosts: "FW02 Core-SW01" },
+    { id: "CBL-0011", self: "FW01", sport: "Gi0/1", peer: "Core-SW02", pport: "Te1/1/1", type: "10G DAC", use: "FW-コア経路（冗長）", hosts: "FW01 Core-SW02" },
+    { id: "CBL-0012", self: "FW02", sport: "Gi0/1", peer: "Core-SW02", pport: "Te1/1/2", type: "10G DAC", use: "FW-コア経路（冗長）", hosts: "FW02 Core-SW02" },
+    { id: "CBL-0013", self: "Core-SW01", sport: "Te1/1/7", peer: "Core-SW02", pport: "Te1/1/7", type: "10G DAC", use: "SVLリンク", hosts: "Core-SW01 Core-SW02" },
+    { id: "CBL-0014", self: "Core-SW01", sport: "Te1/1/8", peer: "Core-SW02", pport: "Te1/1/8", type: "10G DAC", use: "SVLリンク（冗長）", hosts: "Core-SW01 Core-SW02" },
+    { id: "CBL-0015", self: "Core-SW01", sport: "Gi1/0/1", peer: "Access-SW11", pport: "Gi1/0/47", type: "Cat6A", use: "3Fフロア主経路", hosts: "Core-SW01" },
+    { id: "CBL-0016", self: "Core-SW02", sport: "Gi1/0/1", peer: "Access-SW11", pport: "Gi1/0/48", type: "Cat6A", use: "3Fフロア経路（冗長）", hosts: "Core-SW02" },
+    { id: "CBL-0017", self: "Core-SW01", sport: "Gi1/0/2", peer: "Access-SW12", pport: "Gi1/0/47", type: "Cat6A", use: "4Fフロア主経路", hosts: "Core-SW01" },
+    { id: "CBL-0018", self: "Core-SW02", sport: "Gi1/0/2", peer: "Access-SW12", pport: "Gi1/0/48", type: "Cat6A", use: "4Fフロア経路（冗長）", hosts: "Core-SW02" },
+    { id: "CBL-0019", self: "Core-SW01", sport: "Gi1/0/3", peer: "Access-SW13", pport: "Gi1/0/47", type: "Cat6A", use: "5Fフロア主経路", hosts: "Core-SW01" },
+    { id: "CBL-0020", self: "Core-SW02", sport: "Gi1/0/3", peer: "Access-SW13", pport: "Gi1/0/48", type: "Cat6A", use: "5Fフロア経路（冗長）", hosts: "Core-SW02" },
+    { id: "CBL-0021", self: "Core-SW01", sport: "Gi1/0/4", peer: "WLC01", pport: "Te1/0/1", type: "Cat6A", use: "無線コントローラ主経路", hosts: "Core-SW01" },
+    { id: "CBL-0022", self: "Core-SW02", sport: "Gi1/0/4", peer: "WLC01", pport: "Te1/0/2", type: "Cat6A", use: "無線コントローラ経路（冗長）", hosts: "Core-SW02" },
+  ];
+
+  const tbody = document.getElementById("portRows");
+  PORTS.forEach((p) => {
+    const tr = document.createElement("tr");
+    tr.dataset.hosts = p.hosts;
+    tr.innerHTML = `<td class="mono">${p.id}</td><td>${p.self}</td><td class="mono">${p.sport}</td><td>${p.peer}</td><td class="mono">${p.pport}</td><td>${p.type}</td><td>${p.use}</td>`;
+    tbody.appendChild(tr);
+  });
+
+  /* ---- 相互ハイライト: 表の行 ⇔ ラックSVGの機器 ---- */
+  const rows = [...document.querySelectorAll(".port-table tbody tr")];
+  const eqEls = [...document.querySelectorAll(".u-eq[data-host]")];
+  function highlightHost(host, on) {
+    eqEls.forEach((el) => { if (el.dataset.host === host) el.classList.toggle("hi", on); });
+  }
+  rows.forEach((row) => {
+    const hosts = row.dataset.hosts.split(" ");
+    row.addEventListener("mouseenter", () => hosts.forEach((h) => highlightHost(h, true)));
+    row.addEventListener("mouseleave", () => hosts.forEach((h) => highlightHost(h, false)));
+  });
+  eqEls.forEach((el) => {
+    const host = el.dataset.host;
+    const setRows = (on) => rows.forEach((row) => { if (row.dataset.hosts.split(" ").includes(host)) row.classList.toggle("hi", on); });
+    el.addEventListener("mouseenter", () => { el.classList.add("hi"); setRows(true); });
+    el.addEventListener("mouseleave", () => { el.classList.remove("hi"); setRows(false); });
+    el.addEventListener("focus", () => { el.classList.add("hi"); setRows(true); });
+    el.addEventListener("blur", () => { el.classList.remove("hi"); setRows(false); });
+  });
+</script>
+</body>
+</html>

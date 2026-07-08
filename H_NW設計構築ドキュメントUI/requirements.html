@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>要件定義書 | 本社NW更改PJ</title>
+<style>
+  :root {
+    --surface: #FAFAF9;
+    --raised: #FFFFFF;
+    --ink: #1C1917;
+    --ink-2: #57534E;
+    --ink-3: #A8A29E;
+    --border: #E7E5E4;
+    --accent: #BE185D;
+    --accent-soft: #FDF2F8;
+    --ok: #10B981;
+    --warn: #F59E0B;
+    --error: #EF4444;
+    --info: #3B82F6;
+    --neutral: #94A3B8;
+    --code-bg: #0F172A;
+    --code-ink: #E2E8F0;
+    --mono: "SF Mono", Menlo, Consolas, monospace;
+    --sans: "Hiragino Sans", "Noto Sans JP", sans-serif;
+    --r-sm: 6px; --r-md: 10px; --r-full: 999px;
+    --shadow-1: 0 1px 3px rgba(0,0,0,.06);
+    --shadow-2: 0 8px 30px rgba(0,0,0,.12);
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+  body {
+    font-family: var(--sans); font-size: 15px; line-height: 1.8;
+    color: var(--ink); background: var(--surface);
+  }
+  .mono { font-family: var(--mono); font-feature-settings: "tnum"; }
+  .num { text-align: right; }
+
+  /* ===== Header ===== */
+  .site-header {
+    position: sticky; top: 0; z-index: 50;
+    display: flex; align-items: center; gap: 20px;
+    height: 56px; padding: 0 24px;
+    background: rgba(250,250,249,.85); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .site-header .back { font-size: 13px; color: var(--ink-2); text-decoration: none; transition: color .15s var(--ease); }
+  .site-header .back:hover { color: var(--accent); }
+  .brand { font-weight: 700; font-size: 15px; letter-spacing: -.01em; }
+  .brand span { color: var(--accent); }
+  .phase-chip {
+    padding: 3px 12px; font-family: var(--mono); font-size: 11px; letter-spacing: .08em;
+    color: var(--accent); background: var(--accent-soft); border-radius: var(--r-full);
+  }
+  .header-meta { margin-left: auto; font-size: 12px; color: var(--ink-2); }
+
+  /* ===== Layout ===== */
+  .layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+  .nav { position: sticky; top: 56px; height: calc(100vh - 56px); overflow-y: auto; padding: 40px 0; }
+  .nav-label { font-size: 11px; font-weight: 600; letter-spacing: .08em; color: var(--ink-3); text-transform: uppercase; margin-bottom: 10px; }
+  .nav a {
+    display: block; padding: 6px 10px; margin-left: -10px;
+    font-size: 13.5px; color: var(--ink-2); text-decoration: none; border-radius: var(--r-sm);
+    transition: color .12s var(--ease), background .12s var(--ease);
+  }
+  .nav a:hover { color: var(--ink); background: #F5F5F4; }
+  .nav a.current { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+
+  .doc { padding: 40px 0 96px; min-width: 0; }
+  .breadcrumb { font-size: 12px; color: var(--ink-3); margin-bottom: 12px; }
+  .breadcrumb a { color: inherit; text-decoration: none; }
+  .breadcrumb a:hover { color: var(--accent); }
+  h1 { font-size: 28px; font-weight: 700; letter-spacing: -.01em; line-height: 1.3; }
+  .doc-meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 40px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 10px; font-size: 12px; font-weight: 500;
+    border-radius: var(--r-full); border: 1px solid var(--border);
+    background: var(--raised); color: var(--ink-2);
+  }
+  .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+  .badge.ver { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); font-family: var(--mono); }
+
+  section { margin-bottom: 56px; scroll-margin-top: 72px; overflow-x: auto; }
+  h2 { font-size: 20px; font-weight: 600; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  h2 a { color: var(--ink-3); text-decoration: none; opacity: 0; margin-left: 6px; font-weight: 400; }
+  h2:hover a { opacity: 1; }
+  h3.sub { font-size: 14px; font-weight: 600; color: var(--ink-2); margin: 24px 0 10px; }
+  p.note { font-size: 13.5px; color: var(--ink-2); margin-bottom: 12px; }
+
+  .goal-list, .assump-list { padding-left: 20px; font-size: 14.5px; line-height: 1.9; }
+
+  /* ---- Scope 2-column ---- */
+  .scope-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .scope { padding: 16px 18px; border-radius: var(--r-md); border: 1px solid var(--border); background: var(--raised); }
+  .scope.in { border-left: 3px solid var(--ok); }
+  .scope.out { border-left: 3px solid var(--ink-3); }
+  .scope h3 { font-size: 13px; color: var(--ink-2); margin-bottom: 8px; }
+  .scope ul { padding-left: 18px; font-size: 14px; line-height: 1.8; }
+
+  /* ---- Requirement tables ---- */
+  .req-table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 620px; }
+  .req-table th, .req-table td { padding: 12px; text-align: left; vertical-align: top; }
+  .req-table thead th { font-size: 11px; font-weight: 600; letter-spacing: .06em; color: var(--ink-3); text-transform: uppercase; border-bottom: 1px solid var(--border); }
+  .req-table tbody tr { border-bottom: 1px solid var(--border); transition: background .12s; scroll-margin-top: 72px; }
+  .req-table tbody tr:hover { background: #F5F5F4; }
+  .req-table tbody tr:target { background: var(--accent-soft); }
+  .req-id {
+    display: inline-block; font-family: var(--mono); font-weight: 700; font-size: 12.5px;
+    color: var(--accent); background: var(--accent-soft); padding: 2px 8px; border-radius: var(--r-sm); white-space: nowrap;
+  }
+  .ref-chip {
+    display: inline-block; font-family: var(--mono); font-size: 11.5px;
+    padding: 2px 8px; margin: 2px 4px 2px 0; border: 1px solid var(--border); border-radius: var(--r-full);
+    color: var(--ink-2); text-decoration: none; transition: border-color .12s var(--ease), color .12s var(--ease);
+  }
+  .ref-chip:hover { border-color: var(--accent); color: var(--accent); }
+
+  .doc-footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--border); }
+  .doc-footer a {
+    display: block; padding: 14px 18px; min-width: 200px;
+    border: 1px solid var(--border); border-radius: var(--r-md);
+    text-decoration: none; color: var(--ink); font-weight: 600; font-size: 14px;
+    background: var(--raised); transition: transform .18s var(--ease), box-shadow .18s var(--ease), border-color .18s var(--ease);
+  }
+  .doc-footer a:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); border-color: var(--accent); }
+  .doc-footer a small { display: block; font-size: 11px; font-weight: 500; color: var(--ink-3); letter-spacing: .06em; }
+  .doc-footer .next { text-align: right; margin-left: auto; }
+  .mock-note { margin-top: 24px; font-size: 11px; color: var(--ink-3); }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 1100px) {
+    .layout { grid-template-columns: 190px minmax(0, 1fr); gap: 32px; }
+  }
+  @media (max-width: 768px) {
+    .header-meta, .phase-chip { display: none; }
+    .layout { grid-template-columns: 1fr; gap: 0; }
+    .nav { position: static; height: auto; padding: 20px 0 0; display: flex; gap: 16px; overflow-x: auto; }
+    .nav-label { display: none; }
+    .scope-grid { grid-template-columns: 1fr; }
+    .doc section { overflow-x: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+    html { scroll-behavior: auto; }
+  }
+  @media (max-width: 480px) {
+    .doc-footer { flex-direction: column; }
+    .doc-footer a { min-width: 0; }
+    .doc-footer .next { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <a class="back" href="document-map.html">← ドキュメントマップ</a>
+  <div class="brand">本社NW更改<span>PJ</span></div>
+  <span class="phase-chip">PHASE 1 要件定義</span>
+  <div class="header-meta">PJ-2026-NW01 / 東京DC・本社3〜5F</div>
+</header>
+
+<div class="layout">
+
+  <nav class="nav" aria-label="要件定義書 目次">
+    <div class="nav-label">目次</div>
+    <a href="#s1" class="current" data-target="s1">1. 目的と背景</a>
+    <a href="#s2" data-target="s2">2. 対象範囲</a>
+    <a href="#s3" data-target="s3">3. 性能要件</a>
+    <a href="#s4" data-target="s4">4. 可用性要件（SLA）</a>
+    <a href="#s5" data-target="s5">5. セキュリティ要件</a>
+    <a href="#s6" data-target="s6">6. 運用要件</a>
+    <a href="#s7" data-target="s7">7. 制約・前提</a>
+    <a href="#s8" data-target="s8">8. トレーサビリティ</a>
+  </nav>
+
+  <main class="doc">
+    <div class="breadcrumb"><a href="document-map.html">ドキュメントマップ</a> / 要件定義書</div>
+    <h1>要件定義書</h1>
+    <div class="doc-meta">
+      <span class="badge ver">v1.2</span>
+      <span class="badge"><span class="dot"></span>承認済</span>
+      <span class="badge">最終更新 2026-02-13</span>
+      <span class="badge">作成: 田中（NW-G） / 承認: 佐藤（NW-G）</span>
+    </div>
+
+    <section id="s1">
+      <h2>1. 目的と背景<a href="#s1">#</a></h2>
+      <p class="note">旧コアスイッチ Catalyst 3750-X が2026-10にEOS（サポート終了）を迎えることを機に、本社ネットワークの全面更改を行う。1G基幹の帯域逼迫、無線LANの老朽化、SNMPv2c/telnetによる管理アクセスのセキュリティリスクが背景にある。</p>
+      <ol class="goal-list">
+        <li>基幹回線の10G化</li>
+        <li>機器・経路・電源の冗長化強化</li>
+        <li>管理アクセスの近代化（SSH/SNMPv3/TACACS+）</li>
+        <li>無線LANの刷新</li>
+      </ol>
+    </section>
+
+    <section id="s2">
+      <h2>2. 対象範囲<a href="#s2">#</a></h2>
+      <div class="scope-grid">
+        <div class="scope in">
+          <h3>対象</h3>
+          <ul><li>東京DC ラックA-03（コア・FW・ルータ）</li><li>本社ビル3〜5F フロアスイッチ・無線</li></ul>
+        </div>
+        <div class="scope out">
+          <h3>対象外</h3>
+          <ul><li>拠点間WAN</li><li>サーバ・ストレージ</li><li>PC端末</li></ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="s3">
+      <h2>3. 性能要件<a href="#s3">#</a></h2>
+      <table class="req-table">
+        <thead><tr><th>ID</th><th>要件</th><th>目標値</th><th>検証方法</th></tr></thead>
+        <tbody>
+          <tr id="REQ-P01"><td><span class="req-id">REQ-P01</span></td><td>基幹回線10Gbps化、フロア配下1Gbps/端末、WANはISP-Aで200Mbps帯域を保証する</td><td class="mono">基幹10G ・ フロア1G ・ WAN 200M</td><td>結合試験でtrunkリンク速度・帯域を確認</td></tr>
+          <tr id="REQ-P02"><td><span class="req-id">REQ-P02</span></td><td>将来の増設に備え、各SWポートの利用率を80%以下に維持する（20%以上を予備として確保）</td><td class="mono">ポート利用率 ≤80%</td><td>運用開始後、ポート利用率レポートで定期確認</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="s4">
+      <h2>4. 可用性要件（SLA）<a href="#s4">#</a></h2>
+      <table class="req-table">
+        <thead><tr><th>ID</th><th>要件</th><th>稼働率目標</th><th>切替時間目標（RTO）</th><th>検証方法</th></tr></thead>
+        <tbody>
+          <tr id="REQ-A01"><td><span class="req-id">REQ-A01</span></td><td>単一機器（コア/FW/ルータ等）の障害発生時もサービスを継続する</td><td class="mono num">99.9%以上</td><td class="mono">—（無停止設計）</td><td>障害試験で無瞬断・短時間切替を確認</td></tr>
+          <tr id="REQ-A02"><td><span class="req-id">REQ-A02</span></td><td>機器・経路障害時の切替時間を定義し、業務影響を最小化する</td><td class="mono num">—</td><td class="mono">FW 5秒以内 / コア 3秒以内 / 経路(ISP) 60秒以内</td><td>障害試験でダウンタイムを実測</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="s5">
+      <h2>5. セキュリティ要件<a href="#s5">#</a></h2>
+      <table class="req-table">
+        <thead><tr><th>ID</th><th>要件</th><th>目標値</th><th>検証方法</th></tr></thead>
+        <tbody>
+          <tr id="REQ-S01"><td><span class="req-id">REQ-S01</span></td><td>機器への管理アクセスをSSHv2+TACACS+認証に統一し、telnetを廃止・SNMPをv3(authPriv)化する</td><td class="mono">SSHv2のみ・telnet禁止・SNMPv3</td><td>単体試験でSSH接続とtelnet無効化を確認</td></tr>
+          <tr id="REQ-S02"><td><span class="req-id">REQ-S02</span></td><td>管理VLANをデータ系VLANから分離し、FWでゾーン間通信をポリシー制御（UTM有効）する</td><td class="mono">VLAN99分離・ゾーンACL・UTM有効</td><td>結合試験でFWポリシー適用を確認</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="s6">
+      <h2>6. 運用要件<a href="#s6">#</a></h2>
+      <table class="req-table">
+        <thead><tr><th>ID</th><th>要件</th><th>目標値</th><th>検証方法</th></tr></thead>
+        <tbody>
+          <tr id="REQ-M01"><td><span class="req-id">REQ-M01</span></td><td>死活監視・リソース監視・Syslog・SNMPトラップを運用基盤へ統合し、構成情報を台帳で一元管理する</td><td class="mono">監視4種統合・台帳整備</td><td>運用引継時にチェックリストで確認</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="s7">
+      <h2>7. 制約・前提<a href="#s7">#</a></h2>
+      <table class="req-table">
+        <thead><tr><th>ID</th><th>要件</th><th>目標値</th><th>検証方法</th></tr></thead>
+        <tbody>
+          <tr id="REQ-C01"><td><span class="req-id">REQ-C01</span></td><td>切替作業は土22:00〜日06:00の夜間枠のみ実施可能。業務影響を伴う停止は計6時間以内に収める</td><td class="mono">夜間枠のみ・停止6時間以内</td><td>切替リハーサル・当日作業実績で確認</td></tr>
+        </tbody>
+      </table>
+      <h3 class="sub">前提</h3>
+      <ul class="assump-list">
+        <li>既設配線（Cat6/Cat6A）のうち流用可能なものは再利用する</li>
+        <li>サーバ・ストレージ・拠点間WAN・PC端末は対象外とし、既存構成を維持する</li>
+        <li>発注側（情報システム部）は切替日程における業務影響調整に協力する</li>
+        <li>ライセンス・保守契約は新規機器に合わせて更改する</li>
+      </ul>
+    </section>
+
+    <section id="s8">
+      <h2>8. トレーサビリティ<a href="#s8">#</a></h2>
+      <p class="note">要件は必ず設計と試験に着地する。全要件IDについて、対応する基本設計の章と検証する試験項目を以下に示す。</p>
+      <table class="req-table">
+        <thead><tr><th>ID</th><th>要件概要</th><th>基本設計</th><th>試験</th></tr></thead>
+        <tbody>
+          <tr><td><span class="req-id">REQ-A01</span></td><td>可用性（冗長化）</td><td><a class="ref-chip" href="basic-design.html#p4">§4 高可用性設計</a></td><td><a class="ref-chip" href="test-spec.html">FT-01</a><a class="ref-chip" href="test-spec.html">FT-02</a><a class="ref-chip" href="test-spec.html">FT-06</a></td></tr>
+          <tr><td><span class="req-id">REQ-A02</span></td><td>切替時間（RTO）</td><td><a class="ref-chip" href="basic-design.html#p4">§4 高可用性設計</a></td><td><a class="ref-chip" href="test-spec.html">FT-01</a><a class="ref-chip" href="test-spec.html">FT-02</a><a class="ref-chip" href="test-spec.html">FT-03</a><a class="ref-chip" href="test-spec.html">FT-05</a></td></tr>
+          <tr><td><span class="req-id">REQ-P01</span></td><td>性能（帯域）</td><td><a class="ref-chip" href="basic-design.html#p1">§1 物理設計</a></td><td><a class="ref-chip" href="test-spec.html">IT-01</a></td></tr>
+          <tr><td><span class="req-id">REQ-P02</span></td><td>拡張性（ポート利用率）</td><td><a class="ref-chip" href="basic-design.html#p1">§1 物理設計</a></td><td><a class="ref-chip" href="ops-manual.html">運用監視で継続確認</a></td></tr>
+          <tr><td><span class="req-id">REQ-S01</span></td><td>セキュリティ（管理アクセス）</td><td><a class="ref-chip" href="basic-design.html#p5">§5 管理設計</a></td><td><a class="ref-chip" href="test-spec.html">UT-03</a></td></tr>
+          <tr><td><span class="req-id">REQ-S02</span></td><td>分離（VLAN/ゾーン）</td><td><a class="ref-chip" href="basic-design.html#p3">§3 セキュリティ設計</a></td><td><a class="ref-chip" href="test-spec.html">IT-05</a></td></tr>
+          <tr><td><span class="req-id">REQ-M01</span></td><td>運用（監視統合・台帳）</td><td><a class="ref-chip" href="basic-design.html#p5">§5 管理設計</a></td><td><a class="ref-chip" href="ops-manual.html">引継チェックリスト</a></td></tr>
+          <tr><td><span class="req-id">REQ-C01</span></td><td>制約（切替作業枠）</td><td><a class="ref-chip" href="basic-design.html#p4">§4 高可用性設計</a></td><td><a class="ref-chip" href="test-spec.html">FT-01〜06（切替作業内）</a></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <nav class="doc-footer" aria-label="前後のドキュメント">
+      <a class="prev" href="document-map.html"><small>前の工程</small>ドキュメントマップ</a>
+      <a class="next" href="basic-design.html"><small>次の工程</small>基本設計書</a>
+    </nav>
+    <p class="mock-note">本ページはUIデザイン案のモックアップです。機器名・IPアドレス・人名などのデータはすべて架空です。</p>
+  </main>
+</div>
+
+<script>
+  "use strict";
+  /* ---- スクロール連動: 左ナビの現在地ハイライト ---- */
+  const navLinks = [...document.querySelectorAll(".nav a")];
+  const sections = [...document.querySelectorAll("main section")];
+  const spy = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      navLinks.forEach((a) =>
+        a.classList.toggle("current", a.getAttribute("href") === `#${entry.target.id}`));
+    });
+  }, { rootMargin: "-20% 0px -70% 0px" });
+  sections.forEach((s) => spy.observe(s));
+</script>
+</body>
+</html>
