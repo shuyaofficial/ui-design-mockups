@@ -39,7 +39,7 @@
 | **E プレゼン資料** | KOJIMA, PlayStation, LayerX | 定例会資料、報告スライド（パワポ代替） | [定例会スライド](E_プレゼン資料UI/meeting-slides.html) |
 | **F データグリッド** | Stripe, Excel | IP管理台帳、パラメータ一覧、集計グラフ | [グリッド&グラフ](F_データグリッドUI/grid-and-charts.html) |
 | **G 没入インタラクション** | Riot, SHIFTBRAIN, Lusion | 技術ショーケース、教育コンテンツ | [ショーケース](G_没入インタラクションUI/immersive-showcase.html) |
-| **H NW設計・構築ドキュメント** | Stripe, SmartHR ＋ NW実務書 | 要件定義書、基本設計書、構成図、詳細設計書、ラック/ポート表、試験仕様書、WBS・課題管理、運用マニュアル | [ドキュメントマップ](H_NW設計構築ドキュメントUI/document-map.html)（全9ページの入口） |
+| **H NW設計・構築ドキュメント** | Stripe, SmartHR ＋ NW実務書 | 要件定義書、基本設計書、構成図、詳細設計書、ラック/ポート表、試験仕様書、WBS・課題管理、運用マニュアル | [ドキュメントマップ](H_NW設計構築ドキュメントUI/00_ドキュメントマップ.html)（全9ページの入口） |
 
 各カテゴリの詳細な考察は各フォルダの `考察.md` を参照。
 

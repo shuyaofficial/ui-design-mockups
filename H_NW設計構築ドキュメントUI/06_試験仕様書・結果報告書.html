@@ -150,7 +150,7 @@
 <body>
 
 <header class="site-header">
-  <a class="back" href="document-map.html">← ドキュメントマップ</a>
+  <a class="back" href="00_ドキュメントマップ.html">← ドキュメントマップ</a>
   <div class="brand">本社NW更改<span>PJ</span></div>
   <span class="phase-chip">PHASE 5 試験</span>
   <div class="header-meta">PJ-2026-NW01 / 東京DC・本社3〜5F</div>
@@ -187,8 +187,8 @@
   </main>
 
   <nav class="doc-footer" aria-label="前後のドキュメント">
-    <a class="prev" href="rack-and-port.html"><small>前の工程</small>ラック搭載図・ポート収容表</a>
-    <a class="next" href="project-mgmt.html"><small>次の工程</small>WBS・課題管理表</a>
+    <a class="prev" href="05_ラック搭載図・ポート収容表.html"><small>前の工程</small>ラック搭載図・ポート収容表</a>
+    <a class="next" href="07_WBS・課題管理表.html"><small>次の工程</small>WBS・課題管理表</a>
   </nav>
   <p class="mock-note">本ページはUIデザイン案のモックアップです。機器名・IPアドレス・人名などのデータはすべて架空です。</p>
 </div>
@@ -291,7 +291,7 @@ function downtimeBar(dt) {
 
 function renderReqChips(reqs) {
   if (!reqs || !reqs.length) return "";
-  return `<div class="req-chips">${reqs.map(r => `<a class="req-chip" href="requirements.html#${r}">${r}</a>`).join("")}</div>`;
+  return `<div class="req-chips">${reqs.map(r => `<a class="req-chip" href="01_要件定義書.html#${r}">${r}</a>`).join("")}</div>`;
 }
 
 function renderResult(r, note) {
