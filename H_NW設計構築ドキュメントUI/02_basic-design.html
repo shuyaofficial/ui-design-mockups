@@ -156,12 +156,18 @@
     .doc-footer a { min-width: 0; }
     .doc-footer .next { margin-left: 0; }
   }
+  @media print {
+    .site-header, .nav, .doc-footer, .mock-note { display: none !important; }
+    body { background: #FFFFFF; }
+    .layout { display: block; }
+    section, .compare-wrap { break-inside: avoid; }
+  }
 </style>
 </head>
 <body>
 
 <header class="site-header">
-  <a class="back" href="00_ドキュメントマップ.html">← ドキュメントマップ</a>
+  <a class="back" href="00_document-map.html">← ドキュメントマップ</a>
   <div class="brand">本社NW更改<span>PJ</span></div>
   <span class="phase-chip">PHASE 2 基本設計</span>
   <div class="header-meta">PJ-2026-NW01 / 東京DC・本社3〜5F</div>
@@ -189,7 +195,7 @@
     <p class="lead">要件定義書で定義した要件を、書籍準拠の設計項目番号階層（1.1〜5.x）に沿って機器構成・論理設計・セキュリティ・高可用性・管理方式の決定方針に落とし込む。</p>
     <div class="callout">
       <span class="icon">i</span>
-      <div><strong>トレーサビリティ</strong>各行の「対応要件ID」チップは<a href="01_要件定義書.html">要件定義書</a>の該当要件へのリンク。決定の妥当性は<a href="06_試験仕様書・結果報告書.html">試験仕様書</a>で検証する。</div>
+      <div><strong>トレーサビリティ</strong>各行の「対応要件ID」チップは<a href="01_requirements.html">要件定義書</a>の該当要件へのリンク。決定の妥当性は<a href="06_test-spec-report.html">試験仕様書</a>で検証する。</div>
     </div>
 
     <section id="p1">
@@ -197,15 +203,15 @@
       <table class="design-table">
         <thead><tr><th>項目番号</th><th>設計項目</th><th>決定方針</th><th>対応要件ID</th></tr></thead>
         <tbody>
-          <tr id="p1-1"><td class="mono">1.1</td><td>物理設計方針</td><td>ラックA-03（東京DC）に主要機器を集約し、全機器をA系/B系デュアル電源で冗長化する。</td><td><a class="req-chip" href="01_要件定義書.html#REQ-A01">REQ-A01</a></td></tr>
-          <tr id="p1-2"><td class="mono">1.2</td><td>機器選定</td><td>RTRはCisco ISR 4451-X、FWはFortiGate 200F、コアはCatalyst 9300-48P、フロアSWはCatalyst 9200-48P、無線はCatalyst 9800-L + C9130AXIを採用。</td><td><a class="req-chip" href="01_要件定義書.html#REQ-P01">REQ-P01</a></td></tr>
-          <tr id="p1-3"><td class="mono">1.3</td><td>HW構成</td><td>RTR01/02・FW01/02・Core-SW01/02・Access-SW11/12/13（3/4/5F）・WLC01の計11台。冗長系はすべてペア構成。</td><td><a class="req-chip" href="01_要件定義書.html#REQ-A01">REQ-A01</a></td></tr>
-          <tr id="p1-4"><td class="mono">1.4</td><td>SW構成</td><td>IOS-XE / FortiOS / AireOS系の最新安定版を採用。telnet・SNMPv2cは新規投入時点で無効化する。</td><td><a class="req-chip" href="01_要件定義書.html#REQ-S01">REQ-S01</a></td></tr>
-          <tr id="p1-5"><td class="mono">1.5</td><td>物理接続（ケーブル/速度/ポート）</td><td>コア〜FW/RTR間は10G DAC or OM4光、コア〜フロアSW間は1G Cat6A、フロア内はCat6を使用。</td><td><a class="req-chip" href="01_要件定義書.html#REQ-P01">REQ-P01</a></td></tr>
-          <tr id="p1-6"><td class="mono">1.6</td><td>ファシリティ（ラック/電源）</td><td>ラックA-03（42U）にA系/B系PDU縦型2本を設置。全機器デュアル電源で両系統に接続する。</td><td><a class="req-chip" href="01_要件定義書.html#REQ-A01">REQ-A01</a></td></tr>
+          <tr id="p1-1"><td class="mono">1.1</td><td>物理設計方針</td><td>ラックA-03（東京DC）に主要機器を集約し、全機器をA系/B系デュアル電源で冗長化する。</td><td><a class="req-chip" href="01_requirements.html#REQ-A01">REQ-A01</a></td></tr>
+          <tr id="p1-2"><td class="mono">1.2</td><td>機器選定</td><td>RTRはCisco ISR 4451-X、FWはFortiGate 200F、コアはCatalyst 9300-48P、フロアSWはCatalyst 9200-48P、無線はCatalyst 9800-L + C9130AXIを採用。</td><td><a class="req-chip" href="01_requirements.html#REQ-P01">REQ-P01</a></td></tr>
+          <tr id="p1-3"><td class="mono">1.3</td><td>HW構成</td><td>RTR01/02・FW01/02・Core-SW01/02・Access-SW11/12/13（3/4/5F）・WLC01の計11台。冗長系はすべてペア構成。</td><td><a class="req-chip" href="01_requirements.html#REQ-A01">REQ-A01</a></td></tr>
+          <tr id="p1-4"><td class="mono">1.4</td><td>SW構成</td><td>IOS-XE / FortiOS / AireOS系の最新安定版を採用。telnet・SNMPv2cは新規投入時点で無効化する。</td><td><a class="req-chip" href="01_requirements.html#REQ-S01">REQ-S01</a></td></tr>
+          <tr id="p1-5"><td class="mono">1.5</td><td>物理接続（ケーブル/速度/ポート）</td><td>コア〜FW/RTR間は10G DAC or OM4光、コア〜フロアSW間は1G Cat6A、フロア内はCat6を使用。</td><td><a class="req-chip" href="01_requirements.html#REQ-P01">REQ-P01</a></td></tr>
+          <tr id="p1-6"><td class="mono">1.6</td><td>ファシリティ（ラック/電源）</td><td>ラックA-03（42U）にA系/B系PDU縦型2本を設置。全機器デュアル電源で両系統に接続する。</td><td><a class="req-chip" href="01_requirements.html#REQ-A01">REQ-A01</a></td></tr>
         </tbody>
       </table>
-      <p class="note">搭載位置・結線の詳細は<a href="05_ラック搭載図・ポート収容表.html">ラック搭載図・ポート収容表</a>を参照。</p>
+      <p class="note">搭載位置・結線の詳細は<a href="05_rack-and-ports.html">ラック搭載図・ポート収容表</a>を参照。</p>
     </section>
 
     <section id="p2">
@@ -213,11 +219,11 @@
       <table class="design-table">
         <thead><tr><th>項目番号</th><th>設計項目</th><th>決定方針</th><th>対応要件ID</th></tr></thead>
         <tbody>
-          <tr id="p2-1"><td class="mono">2.1</td><td>論理設計方針</td><td>VLANでトラフィックゾーンを分離し、内部到達性はOSPFエリア0によるシングルエリア構成で確保する。</td><td><a class="req-chip" href="01_要件定義書.html#REQ-S02">REQ-S02</a></td></tr>
-          <tr id="p2-2"><td class="mono">2.2</td><td>VLAN設計</td><td>SERVER(10)/CLIENT(20)/VOICE(30)/WLAN(40)/MGMT(99)/TRANSIT(100)の6区分でトラフィックを分離。</td><td><a class="req-chip" href="01_要件定義書.html#REQ-S02">REQ-S02</a></td></tr>
-          <tr id="p2-3"><td class="mono">2.3</td><td>IPアドレス設計</td><td>RFC1918の内部アドレス体系。VLANごとに/24〜/23単位で払い出し、管理系は10.255.0.0/24に集約する。</td><td><a class="req-chip" href="01_要件定義書.html#REQ-P02">REQ-P02</a></td></tr>
-          <tr id="p2-4"><td class="mono">2.4</td><td>ルーティング設計</td><td>内部はOSPFエリア0（router-id=管理IP）。RTR-ISP間はeBGP（自AS64500、ISP-A=AS64496本線・ISP-B=AS64497バックアップ）。自社グローバル203.0.113.0/28を広報。</td><td><a class="req-chip" href="01_要件定義書.html#REQ-A02">REQ-A02</a></td></tr>
-          <tr id="p2-5"><td class="mono">2.5</td><td>アドレス変換設計</td><td>FWでNAPT（203.0.113.1）を実施。公開Webサーバは203.0.113.2→10.1.10.10へDNAT。</td><td><a class="req-chip" href="01_要件定義書.html#REQ-S02">REQ-S02</a></td></tr>
+          <tr id="p2-1"><td class="mono">2.1</td><td>論理設計方針</td><td>VLANでトラフィックゾーンを分離し、内部到達性はOSPFエリア0によるシングルエリア構成で確保する。</td><td><a class="req-chip" href="01_requirements.html#REQ-S02">REQ-S02</a></td></tr>
+          <tr id="p2-2"><td class="mono">2.2</td><td>VLAN設計</td><td>SERVER(10)/CLIENT(20)/VOICE(30)/WLAN(40)/MGMT(99)/TRANSIT(100)の6区分でトラフィックを分離。</td><td><a class="req-chip" href="01_requirements.html#REQ-S02">REQ-S02</a></td></tr>
+          <tr id="p2-3"><td class="mono">2.3</td><td>IPアドレス設計</td><td>RFC1918の内部アドレス体系。VLANごとに/24〜/23単位で払い出し、管理系は10.255.0.0/24に集約する。</td><td><a class="req-chip" href="01_requirements.html#REQ-P02">REQ-P02</a></td></tr>
+          <tr id="p2-4"><td class="mono">2.4</td><td>ルーティング設計</td><td>内部はOSPFエリア0（router-id=管理IP）。RTR-ISP間はeBGP（自AS64500、ISP-A=AS64496本線・ISP-B=AS64497バックアップ）。自社グローバル203.0.113.0/28を広報。</td><td><a class="req-chip" href="01_requirements.html#REQ-A02">REQ-A02</a></td></tr>
+          <tr id="p2-5"><td class="mono">2.5</td><td>アドレス変換設計</td><td>FWでNAPT（203.0.113.1）を実施。公開Webサーバは203.0.113.2→10.1.10.10へDNAT。</td><td><a class="req-chip" href="01_requirements.html#REQ-S02">REQ-S02</a></td></tr>
         </tbody>
       </table>
     </section>
@@ -227,9 +233,9 @@
       <table class="design-table">
         <thead><tr><th>項目番号</th><th>設計項目</th><th>決定方針</th><th>対応要件ID</th></tr></thead>
         <tbody>
-          <tr id="p3-1"><td class="mono">3.1</td><td>セキュリティ設計方針</td><td>管理アクセスの近代化とゾーン間アクセス制御の強化を2本柱とする。</td><td><a class="req-chip" href="01_要件定義書.html#REQ-S01">REQ-S01</a></td></tr>
-          <tr id="p3-2"><td class="mono">3.2</td><td>管理アクセス制御</td><td>管理アクセスはSSHv2+TACACS+のみ許可しtelnetは禁止。SNMPはv3（authPriv）へ全面移行する。</td><td><a class="req-chip" href="01_要件定義書.html#REQ-S01">REQ-S01</a></td></tr>
-          <tr id="p3-3"><td class="mono">3.3</td><td>ゾーニング・FWポリシー方針</td><td>Untrust/DMZ相当/Trust/管理の4ゾーンに区分し、FWでゾーン間アクセス制御・UTMを有効化する。</td><td><a class="req-chip" href="01_要件定義書.html#REQ-S02">REQ-S02</a></td></tr>
+          <tr id="p3-1"><td class="mono">3.1</td><td>セキュリティ設計方針</td><td>管理アクセスの近代化とゾーン間アクセス制御の強化を2本柱とする。</td><td><a class="req-chip" href="01_requirements.html#REQ-S01">REQ-S01</a></td></tr>
+          <tr id="p3-2"><td class="mono">3.2</td><td>管理アクセス制御</td><td>管理アクセスはSSHv2+TACACS+のみ許可しtelnetは禁止。SNMPはv3（authPriv）へ全面移行する。</td><td><a class="req-chip" href="01_requirements.html#REQ-S01">REQ-S01</a></td></tr>
+          <tr id="p3-3"><td class="mono">3.3</td><td>ゾーニング・FWポリシー方針</td><td>Untrust/DMZ相当/Trust/管理の4ゾーンに区分し、FWでゾーン間アクセス制御・UTMを有効化する。</td><td><a class="req-chip" href="01_requirements.html#REQ-S02">REQ-S02</a></td></tr>
         </tbody>
       </table>
     </section>
@@ -239,8 +245,8 @@
       <table class="design-table">
         <thead><tr><th>項目番号</th><th>設計項目</th><th>決定方針</th><th>対応要件ID</th></tr></thead>
         <tbody>
-          <tr id="p4-1"><td class="mono">4.1</td><td>高可用性設計方針</td><td>単一機器障害でサービス継続を必須とし、対象ごとに切替時間の目標値を規定する。</td><td><a class="req-chip" href="01_要件定義書.html#REQ-A01">REQ-A01</a> <a class="req-chip" href="01_要件定義書.html#REQ-A02">REQ-A02</a></td></tr>
-          <tr id="p4-2"><td class="mono">4.2</td><td>FW冗長方式</td><td>Active/Passive HA構成を採用（下表参照）。</td><td><a class="req-chip" href="01_要件定義書.html#REQ-A02">REQ-A02</a></td></tr>
+          <tr id="p4-1"><td class="mono">4.1</td><td>高可用性設計方針</td><td>単一機器障害でサービス継続を必須とし、対象ごとに切替時間の目標値を規定する。</td><td><a class="req-chip" href="01_requirements.html#REQ-A01">REQ-A01</a> <a class="req-chip" href="01_requirements.html#REQ-A02">REQ-A02</a></td></tr>
+          <tr id="p4-2"><td class="mono">4.2</td><td>FW冗長方式</td><td>Active/Passive HA構成を採用（下表参照）。</td><td><a class="req-chip" href="01_requirements.html#REQ-A02">REQ-A02</a></td></tr>
         </tbody>
       </table>
       <div class="compare-wrap">
@@ -256,7 +262,7 @@
       </div>
       <table class="design-table">
         <tbody>
-          <tr id="p4-3"><td class="mono">4.3</td><td>コア冗長方式</td><td>StackWise Virtualを採用（下表参照）。</td><td><a class="req-chip" href="01_要件定義書.html#REQ-A02">REQ-A02</a></td></tr>
+          <tr id="p4-3"><td class="mono">4.3</td><td>コア冗長方式</td><td>StackWise Virtualを採用（下表参照）。</td><td><a class="req-chip" href="01_requirements.html#REQ-A02">REQ-A02</a></td></tr>
         </tbody>
       </table>
       <div class="compare-wrap">
@@ -272,7 +278,7 @@
       </div>
       <table class="design-table">
         <tbody>
-          <tr id="p4-4"><td class="mono">4.4</td><td>ISP/WAN冗長方式</td><td>BGPマルチホームを採用（下表参照）。</td><td><a class="req-chip" href="01_要件定義書.html#REQ-A02">REQ-A02</a></td></tr>
+          <tr id="p4-4"><td class="mono">4.4</td><td>ISP/WAN冗長方式</td><td>BGPマルチホームを採用（下表参照）。</td><td><a class="req-chip" href="01_requirements.html#REQ-A02">REQ-A02</a></td></tr>
         </tbody>
       </table>
       <div class="compare-wrap">
@@ -289,7 +295,7 @@
       <table class="design-table">
         <thead><tr><th>項目番号</th><th>設計項目</th><th>決定方針</th><th>対応要件ID</th></tr></thead>
         <tbody>
-          <tr id="p4-5"><td class="mono">4.5</td><td>電源冗長</td><td>全機器デュアル電源をラックA-03のA系/B系PDUへ分散して接続する。</td><td><a class="req-chip" href="01_要件定義書.html#REQ-A01">REQ-A01</a></td></tr>
+          <tr id="p4-5"><td class="mono">4.5</td><td>電源冗長</td><td>全機器デュアル電源をラックA-03のA系/B系PDUへ分散して接続する。</td><td><a class="req-chip" href="01_requirements.html#REQ-A01">REQ-A01</a></td></tr>
         </tbody>
       </table>
     </section>
@@ -299,16 +305,16 @@
       <table class="design-table">
         <thead><tr><th>項目番号</th><th>設計項目</th><th>決定方針</th><th>対応要件ID</th></tr></thead>
         <tbody>
-          <tr id="p5-1"><td class="mono">5.1</td><td>管理設計方針</td><td>監視の統合と構成情報の台帳管理を徹底し、運用移行後の一次切り分けを迅速化する。</td><td><a class="req-chip" href="01_要件定義書.html#REQ-M01">REQ-M01</a></td></tr>
-          <tr id="p5-2"><td class="mono">5.2</td><td>監視設計</td><td>死活監視・SNMPポーリング・Syslog集約・SNMPトラップを運用基盤へ統合する。</td><td><a class="req-chip" href="01_要件定義書.html#REQ-M01">REQ-M01</a></td></tr>
-          <tr id="p5-3"><td class="mono">5.3</td><td>構成管理</td><td>機器設定値は<a href="../A_機能美ドキュメントUI/parameter-sheet.html">パラメータシート</a>、IPアドレスは<a href="../F_データグリッドUI/grid-and-charts.html">IPアドレス管理台帳</a>で一元管理する。</td><td><a class="req-chip" href="01_要件定義書.html#REQ-M01">REQ-M01</a></td></tr>
+          <tr id="p5-1"><td class="mono">5.1</td><td>管理設計方針</td><td>監視の統合と構成情報の台帳管理を徹底し、運用移行後の一次切り分けを迅速化する。</td><td><a class="req-chip" href="01_requirements.html#REQ-M01">REQ-M01</a></td></tr>
+          <tr id="p5-2"><td class="mono">5.2</td><td>監視設計</td><td>死活監視・SNMPポーリング・Syslog集約・SNMPトラップを運用基盤へ統合する。</td><td><a class="req-chip" href="01_requirements.html#REQ-M01">REQ-M01</a></td></tr>
+          <tr id="p5-3"><td class="mono">5.3</td><td>構成管理</td><td>機器設定値は<a href="../A_機能美ドキュメントUI/parameter-sheet.html">パラメータシート</a>、IPアドレスは<a href="../F_データグリッドUI/grid-and-charts.html">IPアドレス管理台帳</a>で一元管理する。</td><td><a class="req-chip" href="01_requirements.html#REQ-M01">REQ-M01</a></td></tr>
         </tbody>
       </table>
     </section>
 
     <nav class="doc-footer" aria-label="前後のドキュメント">
-      <a class="prev" href="01_要件定義書.html"><small>前の工程</small>要件定義書</a>
-      <a class="next" href="03_物理・論理構成図.html"><small>次の工程</small>物理・論理構成図</a>
+      <a class="prev" href="01_requirements.html"><small>前の工程</small>要件定義書</a>
+      <a class="next" href="03_network-diagrams.html"><small>次の工程</small>物理・論理構成図</a>
     </nav>
     <p class="mock-note">本ページはUIデザイン案のモックアップです。機器名・IPアドレス・人名などのデータはすべて架空です。</p>
   </main>

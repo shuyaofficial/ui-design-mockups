@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>物理・論理ネットワーク構成図 | 本社NW更改PJ</title>
+<style>
+  /* ===== Design Tokens（ブリーフ§2準拠） ===== */
+  :root {
+    --surface: #FAFAF9;
+    --raised: #FFFFFF;
+    --ink: #1C1917;
+    --ink-2: #57534E;
+    --ink-3: #A8A29E;
+    --border: #E7E5E4;
+    --accent: #BE185D;
+    --accent-soft: #FDF2F8;
+    --ok: #10B981;
+    --warn: #F59E0B;
+    --error: #EF4444;
+    --info: #3B82F6;
+    --neutral: #94A3B8;
+    --code-bg: #0F172A;
+    --code-ink: #E2E8F0;
+    --mono: "SF Mono", Menlo, Consolas, monospace;
+    --sans: "Hiragino Sans", "Noto Sans JP", sans-serif;
+    --r-sm: 6px; --r-md: 10px; --r-full: 999px;
+    --shadow-1: 0 1px 3px rgba(0,0,0,.06);
+    --shadow-2: 0 8px 30px rgba(0,0,0,.12);
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+  body { font-family: var(--sans); font-size: 15px; line-height: 1.8; color: var(--ink); background: var(--surface); }
+  .mono { font-family: var(--mono); font-feature-settings: "tnum"; }
+
+  /* ===== Header（ブリーフ§3共通） ===== */
+  .site-header {
+    position: sticky; top: 0; z-index: 50;
+    display: flex; align-items: center; gap: 20px;
+    height: 56px; padding: 0 24px;
+    background: rgba(250,250,249,.85); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .site-header .back { font-size: 13px; color: var(--ink-2); text-decoration: none; transition: color .15s var(--ease); }
+  .site-header .back:hover { color: var(--accent); }
+  .brand { font-weight: 700; font-size: 15px; letter-spacing: -.01em; }
+  .brand span { color: var(--accent); }
+  .phase-chip { padding: 3px 12px; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; color: var(--accent); background: var(--accent-soft); border-radius: var(--r-full); }
+  .header-meta { margin-left: auto; font-size: 12px; color: var(--ink-2); }
+  @media (max-width: 768px) { .header-meta, .phase-chip { display: none; } }
+
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 40px 24px 96px; }
+  h1 { font-size: 28px; font-weight: 700; letter-spacing: -.01em; line-height: 1.3; }
+  .doc-meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 20px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 10px; font-size: 12px; font-weight: 500;
+    border-radius: var(--r-full); border: 1px solid var(--border);
+    background: var(--raised); color: var(--ink-2);
+  }
+  .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+  .badge.ver { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+  .callout { display: flex; gap: 12px; padding: 14px 16px; margin: 0 0 32px; border-radius: var(--r-sm); font-size: 13.5px; border-left: 3px solid var(--info); background: #EFF6FF; }
+  .callout .icon { font-weight: 700; color: var(--info); font-family: var(--mono); }
+  .callout strong { display: block; font-size: 13px; margin-bottom: 2px; }
+  .callout a { color: inherit; }
+
+  /* ===== タブ ===== */
+  .tabbar { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+  .tab {
+    padding: 10px 18px; margin-bottom: -1px; font: inherit; font-size: 14px; font-weight: 600;
+    color: var(--ink-2); background: none; border: none; border-bottom: 2px solid transparent;
+    cursor: pointer; transition: color .15s var(--ease), border-color .15s var(--ease);
+  }
+  .tab:hover { color: var(--ink); }
+  .tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+  .panel { opacity: 0; transform: translateY(6px); transition: opacity .2s var(--ease), transform .2s var(--ease); }
+  .panel.show { opacity: 1; transform: translateY(0); }
+  .panel[hidden] { display: none; }
+
+  .diagram-wrap { position: relative; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--raised); padding: 16px; box-shadow: var(--shadow-1); }
+  svg.diagram { width: 100%; height: auto; display: block; }
+
+  /* ---- SVG共通: レイヤ帯（横方向のティア区分） ---- */
+  .band { fill: rgba(28,25,23,.035); }
+  .band-label { font-size: 11px; font-weight: 700; letter-spacing: .12em; fill: var(--ink-3); }
+  .band-sub { font-size: 10px; fill: var(--ink-3); }
+
+  /* ---- SVG共通: ノード（機器クラス別アイコン） ---- */
+  .node .box { fill: var(--raised); stroke: #D6D3D1; stroke-width: 1.2; transition: stroke .15s var(--ease), filter .15s var(--ease); }
+  .node:hover .box, .node:focus .box { stroke: var(--accent); filter: drop-shadow(0 4px 10px rgba(28,25,23,.18)); outline: none; }
+  .node .name { font-size: 13px; font-weight: 700; fill: var(--ink); pointer-events: none; }
+  .node .role { font-size: 10.5px; fill: var(--ink-2); pointer-events: none; }
+  .node .chip { fill: #F5F5F4; pointer-events: none; }
+  .node .glyph { fill: none; stroke: var(--ink-2); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+  .node.rtr .chip { fill: #EFF6FF; }  .node.rtr .glyph { stroke: var(--info); }
+  .node.fw .chip { fill: #FEF2F2; }   .node.fw .glyph { stroke: var(--error); }
+  .node.core .chip { fill: #FDF2F8; } .node.core .glyph { stroke: var(--accent); }
+  .node.acc .chip { fill: #ECFDF5; }  .node.acc .glyph { stroke: var(--ok); }
+  .node.wlc .chip { fill: #FFFBEB; }  .node.wlc .glyph { stroke: var(--warn); }
+  .pill rect { stroke-width: 1; }
+  .pill text { font-size: 9px; font-weight: 700; letter-spacing: .04em; text-anchor: middle; }
+  .pill.on rect { fill: #ECFDF5; stroke: #A7F3D0; }
+  .pill.on text { fill: #059669; }
+  .pill.off rect { fill: #F5F5F4; stroke: var(--border); }
+  .pill.off text { fill: var(--ink-3); }
+  .cloud path { fill: #F5F5F4; stroke: var(--ink-3); stroke-width: 1.2; }
+  .cloud .cname { font-size: 13px; font-weight: 700; fill: var(--ink); text-anchor: middle; }
+  .cloud .cas { font-size: 9.5px; font-family: var(--mono); fill: var(--ink-2); text-anchor: middle; }
+  .patch rect { fill: #F5F5F4; stroke: var(--ink-3); stroke-width: 1.2; }
+  .patch text { font-size: 12px; font-weight: 600; fill: var(--ink-2); text-anchor: middle; }
+
+  /* ---- SVG共通: リンク（媒体別の色分け） ---- */
+  .link { fill: none; stroke: var(--ink-2); stroke-width: 2; }          /* 10G DAC */
+  .link.fiber { stroke: #D97706; stroke-width: 2; }                     /* 光 OM4 */
+  .link.cat { stroke: var(--ink-3); stroke-width: 1.3; }                /* Cat6A */
+  .link.sync { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }  /* HA/SVL同期 */
+  .link.ctrl { stroke: var(--accent); stroke-width: 1.4; stroke-dasharray: 2.5 4; } /* 制御プレーン */
+  .port-tag { font-size: 9.5px; font-family: var(--mono); fill: var(--ink-2); paint-order: stroke; stroke: var(--raised); stroke-width: 3px; }
+  .note-label { font-size: 10px; fill: var(--ink-2); paint-order: stroke; stroke: var(--raised); stroke-width: 3px; }
+
+  /* ---- 冗長ペアのグループ枠 ---- */
+  .grp { fill: rgba(190,24,93,.02); stroke: rgba(190,24,93,.4); stroke-width: 1.2; stroke-dasharray: 6 5; }
+  .grp-label { font-size: 10px; font-weight: 700; letter-spacing: .05em; fill: var(--accent); paint-order: stroke; stroke: var(--raised); stroke-width: 3px; }
+
+  /* ---- L2/L3: セキュリティゾーン ---- */
+  .zone-label { font-size: 11px; font-weight: 700; letter-spacing: .12em; }
+  .zone-sub { font-size: 10px; fill: var(--ink-3); }
+  .seg rect.body { fill: var(--raised); stroke: #D6D3D1; stroke-width: 1.2; }
+  .seg .vname { font-size: 12.5px; font-weight: 600; fill: var(--ink); text-anchor: middle; }
+  .seg .sub { font-size: 10px; fill: var(--ink-2); font-family: var(--mono); text-anchor: middle; }
+  .vipbox rect { fill: var(--accent-soft); stroke: rgba(190,24,93,.35); stroke-width: 1; }
+  .vipbox .vt { font-size: 10.5px; font-weight: 700; fill: var(--accent); text-anchor: middle; }
+  .vipbox .vl { font-size: 9.5px; font-family: var(--mono); fill: var(--ink-2); text-anchor: middle; }
+
+  /* ---- 詳細パネル ---- */
+  .node, .seg { cursor: pointer; }
+  .node.sel .box, .seg.sel rect.body { stroke: var(--accent); stroke-width: 2; }
+  #detailPanel {
+    position: fixed; top: 72px; right: 16px; bottom: 16px; z-index: 60;
+    width: min(370px, calc(100vw - 32px));
+    display: flex; flex-direction: column;
+    background: var(--raised); border: 1px solid var(--border); border-radius: var(--r-md);
+    box-shadow: var(--shadow-2);
+    transform: translateX(calc(100% + 32px)); transition: transform .25s var(--ease);
+  }
+  #detailPanel.open { transform: none; }
+  .dp-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+  .dp-ic { width: 12px; height: 12px; border-radius: 4px; flex-shrink: 0; background: var(--ink-3); }
+  .dp-ic.rtr { background: var(--info); } .dp-ic.fw { background: var(--error); } .dp-ic.core { background: var(--accent); }
+  .dp-ic.acc { background: var(--ok); } .dp-ic.wlc { background: var(--warn); }
+  .dp-ic.dmz { background: #D97706; } .dp-ic.trust { background: #059669; } .dp-ic.mgmt { background: #64748B; }
+  .dp-name { font-size: 15px; font-weight: 700; line-height: 1.3; }
+  .dp-sub { font-size: 11.5px; color: var(--ink-2); line-height: 1.4; }
+  .dp-close { margin-left: auto; width: 28px; height: 28px; border: 1px solid var(--border); border-radius: var(--r-full); background: var(--raised); color: var(--ink-2); font-size: 14px; line-height: 1; cursor: pointer; transition: color .15s var(--ease), border-color .15s var(--ease); }
+  .dp-close:hover { color: var(--accent); border-color: var(--accent); }
+  .dp-body { overflow-y: auto; padding: 14px 16px 18px; }
+  .dp-sec { margin: 0 0 18px; }
+  .dp-sec h3 { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; color: var(--ink-3); text-transform: uppercase; margin-bottom: 8px; }
+  .dp-kv { display: grid; grid-template-columns: 92px 1fr; gap: 5px 12px; font-size: 12.5px; line-height: 1.5; }
+  .dp-kv dt { color: var(--ink-3); }
+  .dp-kv dd { color: var(--ink); }
+  .dp-if { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  .dp-if th { font-size: 10px; font-weight: 600; letter-spacing: .05em; color: var(--ink-3); text-align: left; padding: 3px 6px 5px 0; border-bottom: 1px solid var(--border); }
+  .dp-if td { padding: 5px 6px 5px 0; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.45; }
+  .dp-if td:first-child { font-family: var(--mono); white-space: nowrap; color: var(--ink); }
+  .dp-if td:last-child { font-family: var(--mono); color: var(--ink-2); }
+  .dp-route { list-style: none; font-size: 11.5px; }
+  .dp-route li { position: relative; padding: 4px 0 4px 14px; font-family: var(--mono); color: var(--ink-2); line-height: 1.5; border-bottom: 1px dashed var(--border); }
+  .dp-route li::before { content: ""; position: absolute; left: 0; top: 11px; width: 6px; height: 6px; border-radius: 2px; background: var(--accent-soft); border: 1px solid var(--accent); }
+  @media print { #detailPanel { display: none !important; } }
+
+  /* ---- 凡例 ---- */
+  .legend-diagram { display: flex; flex-wrap: wrap; gap: 14px 18px; margin-top: 14px; font-size: 12.5px; color: var(--ink-2); }
+  .legend-diagram .item { display: inline-flex; align-items: center; gap: 7px; }
+  .legend-diagram svg { width: 30px; height: 12px; flex-shrink: 0; }
+  .legend-diagram .ic { width: 14px; height: 14px; }
+
+  /* ---- ツールチップ ---- */
+  #svgTooltip {
+    position: fixed; pointer-events: none; z-index: 100;
+    padding: 6px 10px; background: var(--ink); color: #fff; font-size: 12px;
+    border-radius: var(--r-sm); box-shadow: var(--shadow-2);
+    opacity: 0; transform: translateY(4px); transition: opacity .15s var(--ease), transform .15s var(--ease);
+    white-space: nowrap;
+  }
+  #svgTooltip.show { opacity: 1; transform: translateY(0); }
+  #svgTooltip .ip { font-family: var(--mono); color: #E7E5E4; margin-left: 8px; }
+
+  section { margin: 40px 0; }
+  h2 { font-size: 18px; font-weight: 600; margin-bottom: 12px; }
+
+  /* ---- 改版履歴 ---- */
+  .rev-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .rev-table th, .rev-table td { padding: 9px 12px; text-align: left; vertical-align: top; }
+  .rev-table thead th { font-size: 11px; font-weight: 600; letter-spacing: .06em; color: var(--ink-3); text-transform: uppercase; border-bottom: 1px solid var(--border); }
+  .rev-table tbody tr { border-bottom: 1px solid var(--border); transition: background .12s; }
+  .rev-table tbody tr:hover { background: #F5F5F4; }
+  .rev-table td:first-child { width: 90px; font-weight: 600; }
+
+  /* ===== フッタ（ブリーフ§3共通） ===== */
+  .doc-footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--border); }
+  .doc-footer a {
+    display: block; padding: 14px 18px; min-width: 200px;
+    border: 1px solid var(--border); border-radius: var(--r-md);
+    text-decoration: none; color: var(--ink); font-weight: 600; font-size: 14px;
+    background: var(--raised); transition: transform .18s var(--ease), box-shadow .18s var(--ease), border-color .18s var(--ease);
+  }
+  .doc-footer a:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); border-color: var(--accent); }
+  .doc-footer a small { display: block; font-size: 11px; font-weight: 500; color: var(--ink-3); letter-spacing: .06em; }
+  .doc-footer .next { text-align: right; margin-left: auto; }
+  .mock-note { margin-top: 24px; font-size: 11px; color: var(--ink-3); }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 1100px) {
+    .wrap { max-width: 100%; }
+  }
+  @media (max-width: 768px) {
+    .header-meta { display: none; }
+    .tab { padding: 10px 12px; font-size: 13px; }
+    .legend-diagram { font-size: 12px; gap: 12px; }
+    section { overflow-x: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+    html { scroll-behavior: auto; }
+  }
+  @media (max-width: 480px) {
+    .doc-footer { flex-direction: column; }
+    .doc-footer a { min-width: 0; }
+    .doc-footer .next { margin-left: 0; }
+  }
+  @media print {
+    .site-header, .doc-footer, .mock-note, .tabbar { display: none !important; }
+    body { background: #FFFFFF; }
+    section, .diagram-wrap { break-inside: avoid; }
+    .panel[hidden] { display: block !important; opacity: 1; transform: none; margin-top: 32px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <a class="back" href="00_document-map.html">← ドキュメントマップ</a>
+  <div class="brand">本社NW更改<span>PJ</span></div>
+  <span class="phase-chip">PHASE 2 基本設計</span>
+  <div class="header-meta">PJ-2026-NW01 / 東京DC・本社3〜5F</div>
+</header>
+
+<main class="wrap" id="root">
+  <h1>物理・論理ネットワーク構成図</h1>
+  <div class="doc-meta">
+    <span class="badge ver">v2.1</span>
+    <span class="badge"><span class="dot"></span>承認済</span>
+    <span class="badge">最終更新 2026-07-17</span>
+    <span class="badge">作成: 田中（NW-G） / 承認: 佐藤（NW-G）</span>
+  </div>
+
+  <div class="callout">
+    <span class="icon">i</span>
+    <div><strong>この図の役割</strong>本書はラックA-03の結線・VLAN・経路設計が「あるべき正」であることを示す<strong>静的な設計図面</strong>です。実機の稼働状態やトラフィックのライブ表示は運用フェーズの<a href="../B_インフラ可視化UI/network-topology.html">トポロジ監視</a>（Category B）が担当し、更新頻度・目的が異なります。</div>
+  </div>
+
+  <div class="tabbar" role="tablist" aria-label="構成図の種類">
+    <button class="tab" role="tab" id="tab-l1" aria-controls="panel-l1" aria-selected="true">L1 物理構成図</button>
+    <button class="tab" role="tab" id="tab-l2" aria-controls="panel-l2" aria-selected="false" tabindex="-1">L2/L3 論理構成図</button>
+  </div>
+
+  <!-- ===== L1 物理構成図 ===== -->
+  <div class="panel show" id="panel-l1" data-panel="l1" role="tabpanel" aria-labelledby="tab-l1">
+    <div class="diagram-wrap">
+      <svg class="diagram" viewBox="0 0 960 744" role="img" aria-label="ラックA-03 物理結線図（レイヤ別）">
+        <!-- レイヤ帯 -->
+        <rect class="band" x="16" y="92" width="928" height="140"/>
+        <rect class="band" x="16" y="358" width="928" height="126"/>
+        <line x1="16" y1="92" x2="944" y2="92" stroke="#E7E5E4"/>
+        <line x1="16" y1="232" x2="944" y2="232" stroke="#E7E5E4"/>
+        <line x1="16" y1="358" x2="944" y2="358" stroke="#E7E5E4"/>
+        <line x1="16" y1="484" x2="944" y2="484" stroke="#E7E5E4"/>
+        <text class="band-label" x="28" y="38">インターネット</text>
+        <text class="band-label" x="28" y="112">WAN境界</text>
+        <text class="band-sub" x="28" y="126">ラックA-03</text>
+        <text class="band-label" x="28" y="252">セキュリティ</text>
+        <text class="band-sub" x="28" y="266">ラックA-03</text>
+        <text class="band-label" x="28" y="378">コア</text>
+        <text class="band-sub" x="28" y="392">ラックA-03</text>
+        <text class="band-label" x="28" y="504">アクセス・無線</text>
+        <text class="band-sub" x="28" y="518">各フロアEPS</text>
+
+        <!-- リンク（ノードより下層） -->
+        <!-- ISP → 光パッチパネル（OM4） -->
+        <line class="link fiber" x1="230" y1="76" x2="230" y2="102"/>
+        <line class="link fiber" x1="730" y1="76" x2="730" y2="102"/>
+        <text class="port-tag" x="238" y="94">OM4 1芯</text>
+        <text class="port-tag" x="722" y="94" text-anchor="end">OM4 1芯</text>
+        <!-- 光パッチパネル → RTR -->
+        <line class="link fiber" x1="230" y1="132" x2="230" y2="168"/>
+        <line class="link fiber" x1="730" y1="132" x2="730" y2="168"/>
+        <text class="port-tag" x="238" y="146">P-01</text>
+        <text class="port-tag" x="238" y="163">Gi0/0/0</text>
+        <text class="port-tag" x="722" y="146" text-anchor="end">P-02</text>
+        <text class="port-tag" x="722" y="163" text-anchor="end">Gi0/0/0</text>
+
+        <!-- RTR → FW（10G DAC・直行+たすき掛け） -->
+        <line class="link" x1="200" y1="224" x2="200" y2="272"/>
+        <line class="link" x1="760" y1="224" x2="760" y2="272"/>
+        <path class="link" d="M260,224 V244 H700 V272"/>
+        <path class="link" d="M690,224 V256 H270 V272"/>
+        <text class="port-tag" x="188" y="238" text-anchor="end">Gi0/0/1</text>
+        <text class="port-tag" x="188" y="266" text-anchor="end">port1</text>
+        <text class="port-tag" x="772" y="238">Gi0/0/1</text>
+        <text class="port-tag" x="772" y="266">port1</text>
+        <text class="port-tag" x="268" y="237">Gi0/0/2</text>
+        <text class="port-tag" x="708" y="268">port2</text>
+        <text class="port-tag" x="682" y="237" text-anchor="end">Gi0/0/2</text>
+        <text class="port-tag" x="278" y="268">port2</text>
+
+        <!-- FW HAペア -->
+        <rect class="grp" x="133" y="262" width="694" height="80" rx="10"/>
+        <text class="grp-label" x="147" y="257">HAクラスタ（Active-Passive）</text>
+        <line class="link sync" x1="315" y1="292" x2="645" y2="292"/>
+        <line class="link sync" x1="315" y1="310" x2="645" y2="310"/>
+        <text class="note-label" x="480" y="285" text-anchor="middle">ha1・ha2（HA heartbeat・Cat6A ×2）</text>
+
+        <!-- FW → Core（10G DAC・直行+たすき掛け） -->
+        <line class="link" x1="200" y1="328" x2="200" y2="398"/>
+        <line class="link" x1="760" y1="328" x2="760" y2="398"/>
+        <path class="link" d="M260,328 V348 H700 V398"/>
+        <path class="link" d="M690,328 V372 H270 V398"/>
+        <text class="port-tag" x="188" y="344" text-anchor="end">Gi0/0</text>
+        <text class="port-tag" x="188" y="392" text-anchor="end">Te1/1/1</text>
+        <text class="port-tag" x="772" y="344">Gi0/1</text>
+        <text class="port-tag" x="772" y="392">Te1/1/2</text>
+        <text class="port-tag" x="268" y="341">Gi0/1</text>
+        <text class="port-tag" x="708" y="394">Te1/1/1</text>
+        <text class="port-tag" x="682" y="341" text-anchor="end">Gi0/0</text>
+        <text class="port-tag" x="278" y="394">Te1/1/2</text>
+
+        <!-- Core SVLペア -->
+        <rect class="grp" x="133" y="390" width="694" height="74" rx="10"/>
+        <text class="grp-label" x="147" y="385">StackWise Virtual（論理1台運用）</text>
+        <line class="link sync" x1="315" y1="418" x2="645" y2="418"/>
+        <line class="link sync" x1="315" y1="436" x2="645" y2="436"/>
+        <text class="note-label" x="480" y="411" text-anchor="middle">SVL Te1/1/7-8（10G DAC ×2）</text>
+
+        <!-- Core → Access / WLC（Cat6A・直交ルーティング） -->
+        <path class="link cat" d="M160,454 V510 H125 V540"/>
+        <path class="link cat" d="M205,454 V502 H460 V540"/>
+        <path class="link cat" d="M250,454 V494 H795 V540"/>
+        <path class="link cat" d="M665,454 V518 H165 V540"/>
+        <path class="link cat" d="M710,454 V526 H500 V540"/>
+        <path class="link cat" d="M755,454 V534 H835 V540"/>
+        <path class="link cat" d="M295,454 V486 H380 V620 H460 V644"/>
+        <path class="link cat" d="M800,454 V486 H580 V628 H500 V644"/>
+        <text class="port-tag" x="154" y="468" text-anchor="end">Gi1/0/1</text>
+        <text class="port-tag" x="211" y="480">Gi1/0/2</text>
+        <text class="port-tag" x="256" y="468">Gi1/0/3</text>
+        <text class="port-tag" x="301" y="480">Gi1/0/4</text>
+        <text class="port-tag" x="659" y="468" text-anchor="end">Gi1/0/1</text>
+        <text class="port-tag" x="704" y="480" text-anchor="end">Gi1/0/2</text>
+        <text class="port-tag" x="761" y="468">Gi1/0/3</text>
+        <text class="port-tag" x="806" y="480">Gi1/0/4</text>
+        <text class="port-tag" x="121" y="534" text-anchor="end">Gi1/0/47</text>
+        <text class="port-tag" x="171" y="534">Gi1/0/48</text>
+        <text class="port-tag" x="456" y="534" text-anchor="end">Gi1/0/47</text>
+        <text class="port-tag" x="506" y="534">Gi1/0/48</text>
+        <text class="port-tag" x="791" y="534" text-anchor="end">Gi1/0/47</text>
+        <text class="port-tag" x="841" y="534">Gi1/0/48</text>
+        <text class="port-tag" x="456" y="638" text-anchor="end">Te1/0/1</text>
+        <text class="port-tag" x="506" y="638">Te1/0/2</text>
+
+        <!-- ISPクラウド -->
+        <g class="cloud">
+          <path d="M187,74 c-13,0 -22,-9 -22,-20 c0,-9 7,-17 16,-19 c2,-11 12,-19 25,-19 c9,0 17,4 22,11 c3,-2 7,-3 11,-3 c10,0 18,7 19,16 c8,1 15,8 15,17 c0,10 -9,17 -19,17 z"/>
+          <text class="cname" x="230" y="48">ISP-A</text>
+          <text class="cas" x="230" y="63">AS64496</text>
+        </g>
+        <g class="cloud">
+          <path d="M687,74 c-13,0 -22,-9 -22,-20 c0,-9 7,-17 16,-19 c2,-11 12,-19 25,-19 c9,0 17,4 22,11 c3,-2 7,-3 11,-3 c10,0 18,7 19,16 c8,1 15,8 15,17 c0,10 -9,17 -19,17 z"/>
+          <text class="cname" x="730" y="48">ISP-B</text>
+          <text class="cas" x="730" y="63">AS64497</text>
+        </g>
+
+        <!-- 光パッチパネル -->
+        <g class="patch"><rect x="120" y="102" width="720" height="30" rx="4"/><text x="480" y="121">光パッチパネル（U42-40）ISP-A/B 光成端</text></g>
+
+        <!-- WAN境界ルータ -->
+        <g class="node rtr" tabindex="0" role="img" data-name="RTR01（WAN境界ルータ）" data-ip="10.255.0.1" aria-label="RTR01">
+          <rect class="box" x="145" y="168" width="170" height="56" rx="8"/>
+          <circle class="chip" cx="175" cy="196" r="16"/>
+          <g class="glyph" transform="translate(175 196)"><path d="M-7,-3 H4 M0,-7 L4,-3 L0,1 M7,3 H-4 M0,7 L-4,3 L0,-1"/></g>
+          <text class="name" x="200" y="192">RTR01</text>
+          <text class="role" x="200" y="209">Cisco ISR 4451-X</text>
+        </g>
+        <g class="node rtr" tabindex="0" role="img" data-name="RTR02（WAN境界ルータ）" data-ip="10.255.0.2" aria-label="RTR02">
+          <rect class="box" x="645" y="168" width="170" height="56" rx="8"/>
+          <circle class="chip" cx="675" cy="196" r="16"/>
+          <g class="glyph" transform="translate(675 196)"><path d="M-7,-3 H4 M0,-7 L4,-3 L0,1 M7,3 H-4 M0,7 L-4,3 L0,-1"/></g>
+          <text class="name" x="700" y="192">RTR02</text>
+          <text class="role" x="700" y="209">Cisco ISR 4451-X</text>
+        </g>
+
+        <!-- FW -->
+        <g class="node fw" tabindex="0" role="img" data-name="FW01（Active）" data-ip="10.255.0.5" aria-label="FW01">
+          <rect class="box" x="145" y="272" width="170" height="56" rx="8"/>
+          <rect class="chip" x="159" y="284" width="32" height="32" rx="7"/>
+          <g class="glyph" transform="translate(175 300)"><path d="M-9,-7 H9 V7 H-9 Z M-9,-2.3 H9 M-9,2.3 H9 M-3,-7 V-2.3 M3,-2.3 V2.3 M-3,2.3 V7"/></g>
+          <text class="name" x="200" y="292">FW01</text>
+          <text class="role" x="200" y="309">FortiGate 200F</text>
+          <g class="pill on"><rect x="257" y="280" width="46" height="15" rx="7.5"/><text x="280" y="291">ACTIVE</text></g>
+        </g>
+        <g class="node fw" tabindex="0" role="img" data-name="FW02（Passive）" data-ip="10.255.0.6" aria-label="FW02">
+          <rect class="box" x="645" y="272" width="170" height="56" rx="8"/>
+          <rect class="chip" x="659" y="284" width="32" height="32" rx="7"/>
+          <g class="glyph" transform="translate(675 300)"><path d="M-9,-7 H9 V7 H-9 Z M-9,-2.3 H9 M-9,2.3 H9 M-3,-7 V-2.3 M3,-2.3 V2.3 M-3,2.3 V7"/></g>
+          <text class="name" x="700" y="292">FW02</text>
+          <text class="role" x="700" y="309">FortiGate 200F</text>
+          <g class="pill off"><rect x="753" y="280" width="50" height="15" rx="7.5"/><text x="778" y="291">PASSIVE</text></g>
+        </g>
+
+        <!-- Core -->
+        <g class="node core" tabindex="0" role="img" data-name="Core-SW01" data-ip="10.255.0.11" aria-label="Core-SW01">
+          <rect class="box" x="145" y="398" width="170" height="56" rx="8"/>
+          <rect class="chip" x="159" y="410" width="32" height="32" rx="7"/>
+          <g class="glyph" transform="translate(175 426)"><path d="M-8,-4 H4 M1,-7 L5,-4 L1,-1 M8,4 H-4 M-1,7 L-5,4 L-1,1"/></g>
+          <text class="name" x="200" y="418">Core-SW01</text>
+          <text class="role" x="200" y="435">Catalyst 9300-48P</text>
+        </g>
+        <g class="node core" tabindex="0" role="img" data-name="Core-SW02" data-ip="10.255.0.12" aria-label="Core-SW02">
+          <rect class="box" x="645" y="398" width="170" height="56" rx="8"/>
+          <rect class="chip" x="659" y="410" width="32" height="32" rx="7"/>
+          <g class="glyph" transform="translate(675 426)"><path d="M-8,-4 H4 M1,-7 L5,-4 L1,-1 M8,4 H-4 M-1,7 L-5,4 L-1,1"/></g>
+          <text class="name" x="700" y="418">Core-SW02</text>
+          <text class="role" x="700" y="435">Catalyst 9300-48P</text>
+        </g>
+
+        <!-- Access -->
+        <g class="node acc" tabindex="0" role="img" data-name="Access-SW11（3F EPS）" data-ip="10.255.0.21" aria-label="Access-SW11">
+          <rect class="box" x="70" y="540" width="150" height="52" rx="8"/>
+          <rect class="chip" x="82" y="552" width="28" height="28" rx="6"/>
+          <g class="glyph" transform="translate(96 566)"><path d="M-7,-3.5 H3.5 M1,-6 L4.5,-3.5 L1,-1 M7,3.5 H-3.5 M-1,6 L-4.5,3.5 L-1,1"/></g>
+          <text class="name" x="118" y="562">Access-SW11</text>
+          <text class="role" x="118" y="578">3F・C9200-48P</text>
+        </g>
+        <g class="node acc" tabindex="0" role="img" data-name="Access-SW12（4F EPS）" data-ip="10.255.0.22" aria-label="Access-SW12">
+          <rect class="box" x="405" y="540" width="150" height="52" rx="8"/>
+          <rect class="chip" x="417" y="552" width="28" height="28" rx="6"/>
+          <g class="glyph" transform="translate(431 566)"><path d="M-7,-3.5 H3.5 M1,-6 L4.5,-3.5 L1,-1 M7,3.5 H-3.5 M-1,6 L-4.5,3.5 L-1,1"/></g>
+          <text class="name" x="453" y="562">Access-SW12</text>
+          <text class="role" x="453" y="578">4F・C9200-48P</text>
+        </g>
+        <g class="node acc" tabindex="0" role="img" data-name="Access-SW13（5F EPS）" data-ip="10.255.0.23" aria-label="Access-SW13">
+          <rect class="box" x="740" y="540" width="150" height="52" rx="8"/>
+          <rect class="chip" x="752" y="552" width="28" height="28" rx="6"/>
+          <g class="glyph" transform="translate(766 566)"><path d="M-7,-3.5 H3.5 M1,-6 L4.5,-3.5 L1,-1 M7,3.5 H-3.5 M-1,6 L-4.5,3.5 L-1,1"/></g>
+          <text class="name" x="788" y="562">Access-SW13</text>
+          <text class="role" x="788" y="578">5F・C9200-48P</text>
+        </g>
+
+        <!-- WLC -->
+        <g class="node wlc" tabindex="0" role="img" data-name="WLC01（無線LANコントローラ）" data-ip="10.255.0.31" aria-label="WLC01">
+          <rect class="box" x="395" y="644" width="170" height="52" rx="8"/>
+          <rect class="chip" x="407" y="656" width="28" height="28" rx="6"/>
+          <g class="glyph" transform="translate(421 671)"><path d="M0,7 V-1 M-5,-6 a7,7 0 0 1 10,0 M-8,-9.5 a11.5,11.5 0 0 1 16,0"/><circle cx="0" cy="-1.5" r="1.6" fill="currentColor"/></g>
+          <text class="name" x="443" y="666">WLC01</text>
+          <text class="role" x="443" y="682">C9800-L・AP×24</text>
+        </g>
+      </svg>
+    </div>
+    <div class="legend-diagram" aria-hidden="true">
+      <span class="item"><svg><line x1="0" y1="6" x2="30" y2="6" stroke="#D97706" stroke-width="2"/></svg>光ファイバ OM4</span>
+      <span class="item"><svg><line x1="0" y1="6" x2="30" y2="6" stroke="#57534E" stroke-width="2"/></svg>10G DAC</span>
+      <span class="item"><svg><line x1="0" y1="6" x2="30" y2="6" stroke="#A8A29E" stroke-width="1.3"/></svg>1G Cat6A</span>
+      <span class="item"><svg><line x1="0" y1="6" x2="30" y2="6" stroke="#BE185D" stroke-width="1.5" stroke-dasharray="5 4"/></svg>HA / SVL同期リンク</span>
+      <span class="item"><svg><rect x="1" y="1" width="28" height="10" rx="4" fill="rgba(190,24,93,.02)" stroke="rgba(190,24,93,.4)" stroke-dasharray="5 4"/></svg>冗長ペア（論理1系統）</span>
+      <span class="item">ポート名は両端に記載 / ホバーで管理IP / <strong>クリックで詳細（VLAN・IP・ルーティング）</strong></span>
+    </div>
+  </div>
+
+  <!-- ===== L2/L3 論理構成図 ===== -->
+  <div class="panel" id="panel-l2" data-panel="l2" role="tabpanel" aria-labelledby="tab-l2" hidden>
+    <div class="diagram-wrap">
+      <svg class="diagram" viewBox="0 0 960 648" role="img" aria-label="セキュリティゾーン・VLAN・ルーティング論理構成図">
+        <!-- ゾーン帯（色 = セキュリティレベル） -->
+        <rect x="16" y="16" width="928" height="154" fill="rgba(239,68,68,.04)"/>
+        <rect x="16" y="16" width="4" height="154" fill="#DC2626"/>
+        <text class="zone-label" x="32" y="38" fill="#DC2626">UNTRUST</text>
+        <text class="zone-sub" x="32" y="52">インターネット / 対外接続</text>
+
+        <rect x="16" y="170" width="928" height="130" fill="rgba(190,24,93,.04)"/>
+        <rect x="16" y="170" width="4" height="130" fill="#BE185D"/>
+        <text class="zone-label" x="32" y="192" fill="#BE185D">FW境界</text>
+        <text class="zone-sub" x="32" y="206">ゾーン間ポリシー / NAT</text>
+
+        <rect x="16" y="300" width="928" height="80" fill="rgba(217,119,6,.05)"/>
+        <rect x="16" y="300" width="4" height="80" fill="#D97706"/>
+        <text class="zone-label" x="32" y="322" fill="#D97706">DMZ</text>
+        <text class="zone-sub" x="32" y="336">公開セグメント</text>
+
+        <rect x="16" y="380" width="928" height="160" fill="rgba(16,185,129,.045)"/>
+        <rect x="16" y="380" width="4" height="160" fill="#059669"/>
+        <text class="zone-label" x="32" y="402" fill="#059669">TRUST</text>
+        <text class="zone-sub" x="32" y="416">社内セグメント</text>
+
+        <rect x="16" y="540" width="928" height="92" fill="rgba(148,163,184,.09)"/>
+        <rect x="16" y="540" width="4" height="92" fill="#64748B"/>
+        <text class="zone-label" x="32" y="562" fill="#64748B">管理・中継</text>
+        <text class="zone-sub" x="32" y="576">運用系 / FW⇔Core</text>
+
+        <!-- リンク -->
+        <!-- eBGP（制御プレーン） -->
+        <line class="link ctrl" x1="230" y1="80" x2="230" y2="108"/>
+        <line class="link ctrl" x1="730" y1="80" x2="730" y2="108"/>
+        <text class="port-tag" x="240" y="99">eBGP AS64500⇔64496</text>
+        <text class="port-tag" x="720" y="99" text-anchor="end">eBGP AS64500⇔64497</text>
+        <!-- RTR → FW -->
+        <line class="link" x1="230" y1="156" x2="230" y2="200"/>
+        <line class="link" x1="730" y1="156" x2="730" y2="200"/>
+        <!-- FW VIP（HA制御） -->
+        <line class="link ctrl" x1="305" y1="224" x2="370" y2="224"/>
+        <line class="link ctrl" x1="590" y1="224" x2="655" y2="224"/>
+        <!-- FW → DMZ -->
+        <path class="link" d="M260,248 V288 H440 V316"/>
+        <path class="link" d="M700,248 V288 H520 V316"/>
+        <!-- FW → Core（TRANSIT経由） -->
+        <path class="link" d="M200,248 V386 H440 V400"/>
+        <path class="link" d="M760,248 V394 H520 V400"/>
+        <text class="note-label" x="480" y="378" text-anchor="middle">OSPF area0（VLAN100 TRANSIT経由・FW⇔Core等コスト2経路）</text>
+        <!-- Core → VLAN/管理セグメント -->
+        <path class="link cat" d="M400,448 V456 H180 V470"/>
+        <line class="link cat" x1="480" y1="448" x2="480" y2="470"/>
+        <path class="link cat" d="M560,448 V456 H780 V470"/>
+        <path class="link cat" d="M450,448 V462 H280 V556"/>
+        <path class="link cat" d="M510,448 V462 H680 V556"/>
+
+        <!-- ISPクラウド -->
+        <g class="cloud">
+          <path d="M187,78 c-13,0 -22,-9 -22,-20 c0,-9 7,-17 16,-19 c2,-11 12,-19 25,-19 c9,0 17,4 22,11 c3,-2 7,-3 11,-3 c10,0 18,7 19,16 c8,1 15,8 15,17 c0,10 -9,17 -19,17 z"/>
+          <text class="cname" x="230" y="52">ISP-A</text>
+          <text class="cas" x="230" y="67">AS64496</text>
+        </g>
+        <g class="cloud">
+          <path d="M687,78 c-13,0 -22,-9 -22,-20 c0,-9 7,-17 16,-19 c2,-11 12,-19 25,-19 c9,0 17,4 22,11 c3,-2 7,-3 11,-3 c10,0 18,7 19,16 c8,1 15,8 15,17 c0,10 -9,17 -19,17 z"/>
+          <text class="cname" x="730" y="52">ISP-B</text>
+          <text class="cas" x="730" y="67">AS64497</text>
+        </g>
+
+        <!-- RTR -->
+        <g class="node rtr" tabindex="0" role="img" data-name="RTR01" data-ip="10.255.0.1" aria-label="RTR01">
+          <rect class="box" x="155" y="108" width="150" height="48" rx="8"/>
+          <circle class="chip" cx="182" cy="132" r="14"/>
+          <g class="glyph" transform="translate(182 132)"><path d="M-6,-2.6 H3.5 M0,-6 L3.5,-2.6 L0,0.8 M6,2.6 H-3.5 M0,6 L-3.5,2.6 L0,-0.8"/></g>
+          <text class="name" x="204" y="129">RTR01</text>
+          <text class="role" x="204" y="146">自AS 64500</text>
+        </g>
+        <g class="node rtr" tabindex="0" role="img" data-name="RTR02" data-ip="10.255.0.2" aria-label="RTR02">
+          <rect class="box" x="655" y="108" width="150" height="48" rx="8"/>
+          <circle class="chip" cx="682" cy="132" r="14"/>
+          <g class="glyph" transform="translate(682 132)"><path d="M-6,-2.6 H3.5 M0,-6 L3.5,-2.6 L0,0.8 M6,2.6 H-3.5 M0,6 L-3.5,2.6 L0,-0.8"/></g>
+          <text class="name" x="704" y="129">RTR02</text>
+          <text class="role" x="704" y="146">自AS 64500</text>
+        </g>
+
+        <!-- FW HAペア + VIP/NAT注記 -->
+        <rect class="grp" x="143" y="192" width="674" height="66" rx="10"/>
+        <text class="grp-label" x="157" y="187">HAクラスタ</text>
+        <g class="node fw" tabindex="0" role="img" data-name="FW01（Active）" data-ip="10.255.0.5" aria-label="FW01">
+          <rect class="box" x="155" y="200" width="150" height="48" rx="8"/>
+          <rect class="chip" x="168" y="211" width="27" height="27" rx="6"/>
+          <g class="glyph" transform="translate(181.5 224.5)"><path d="M-7.5,-6 H7.5 V6 H-7.5 Z M-7.5,-2 H7.5 M-7.5,2 H7.5 M-2.5,-6 V-2 M2.5,-2 V2 M-2.5,2 V6"/></g>
+          <text class="name" x="204" y="221">FW01</text>
+          <text class="role" x="204" y="238">Active</text>
+        </g>
+        <g class="node fw" tabindex="0" role="img" data-name="FW02（Passive）" data-ip="10.255.0.6" aria-label="FW02">
+          <rect class="box" x="655" y="200" width="150" height="48" rx="8"/>
+          <rect class="chip" x="668" y="211" width="27" height="27" rx="6"/>
+          <g class="glyph" transform="translate(681.5 224.5)"><path d="M-7.5,-6 H7.5 V6 H-7.5 Z M-7.5,-2 H7.5 M-7.5,2 H7.5 M-2.5,-6 V-2 M2.5,-2 V2 M-2.5,2 V6"/></g>
+          <text class="name" x="704" y="221">FW02</text>
+          <text class="role" x="704" y="238">Passive</text>
+        </g>
+        <g class="vipbox">
+          <rect x="370" y="197" width="220" height="54" rx="8"/>
+          <text class="vt" x="480" y="214">FW VIP 10.1.0.254・NAT境界</text>
+          <text class="vl" x="480" y="230">NAPT: 内部 → 203.0.113.1</text>
+          <text class="vl" x="480" y="244">DNAT: 203.0.113.2 → 10.1.10.10</text>
+        </g>
+
+        <!-- DMZセグメント -->
+        <g class="seg" tabindex="0" role="img" data-name="VLAN10 SERVER（DMZ）" data-ip="10.1.10.0/24">
+          <rect class="body" x="340" y="316" width="280" height="50" rx="8"/>
+          <rect x="340" y="316" width="4" height="50" fill="#D97706"/>
+          <text class="vname" x="484" y="337">VLAN10 SERVER（DMZ）</text>
+          <text class="sub" x="484" y="355">10.1.10.0/24・公開Web（DNAT先）</text>
+        </g>
+
+        <!-- Core（論理1台） -->
+        <g class="node core" tabindex="0" role="img" data-name="Core-SW01/02（StackWise Virtual）" data-ip="10.255.0.11 / .12" aria-label="Core-SW01/02">
+          <rect class="box" x="380" y="400" width="200" height="48" rx="8"/>
+          <rect class="chip" x="393" y="411" width="27" height="27" rx="6"/>
+          <g class="glyph" transform="translate(406.5 424.5)"><path d="M-6.5,-3 H3 M0.5,-5.5 L4,-3 L0.5,-0.5 M6.5,3 H-3 M-0.5,5.5 L-4,3 L-0.5,0.5"/></g>
+          <text class="name" x="429" y="421">Core-SW01/02</text>
+          <text class="role" x="429" y="438">StackWise Virtual（論理1台）</text>
+        </g>
+
+        <!-- 社内VLAN -->
+        <g class="seg" tabindex="0" role="img" data-name="VLAN20 CLIENT" data-ip="10.1.20.0/23">
+          <rect class="body" x="100" y="470" width="160" height="50" rx="8"/>
+          <rect x="100" y="470" width="4" height="50" fill="#059669"/>
+          <text class="vname" x="182" y="491">VLAN20 CLIENT</text>
+          <text class="sub" x="182" y="509">10.1.20.0/23</text>
+        </g>
+        <g class="seg" tabindex="0" role="img" data-name="VLAN30 VOICE" data-ip="10.1.30.0/24">
+          <rect class="body" x="400" y="470" width="160" height="50" rx="8"/>
+          <rect x="400" y="470" width="4" height="50" fill="#059669"/>
+          <text class="vname" x="482" y="491">VLAN30 VOICE</text>
+          <text class="sub" x="482" y="509">10.1.30.0/24</text>
+        </g>
+        <g class="seg" tabindex="0" role="img" data-name="VLAN40 WLAN" data-ip="10.1.40.0/23">
+          <rect class="body" x="700" y="470" width="160" height="50" rx="8"/>
+          <rect x="700" y="470" width="4" height="50" fill="#059669"/>
+          <text class="vname" x="782" y="491">VLAN40 WLAN</text>
+          <text class="sub" x="782" y="509">10.1.40.0/23</text>
+        </g>
+
+        <!-- 管理・中継 -->
+        <g class="seg" tabindex="0" role="img" data-name="VLAN99 MGMT" data-ip="10.255.0.0/24">
+          <rect class="body" x="180" y="556" width="200" height="50" rx="8"/>
+          <rect x="180" y="556" width="4" height="50" fill="#64748B"/>
+          <text class="vname" x="282" y="577">VLAN99 MGMT</text>
+          <text class="sub" x="282" y="595">10.255.0.0/24・GW .254</text>
+        </g>
+        <g class="seg" tabindex="0" role="img" data-name="VLAN100 TRANSIT" data-ip="10.1.0.0/24">
+          <rect class="body" x="580" y="556" width="200" height="50" rx="8"/>
+          <rect x="580" y="556" width="4" height="50" fill="#64748B"/>
+          <text class="vname" x="682" y="577">VLAN100 TRANSIT</text>
+          <text class="sub" x="682" y="595">10.1.0.0/24・FW⇔Core</text>
+        </g>
+      </svg>
+    </div>
+    <div class="legend-diagram" aria-hidden="true">
+      <span class="item"><svg><rect x="1" y="1" width="28" height="10" fill="rgba(239,68,68,.06)"/><rect x="1" y="1" width="3" height="10" fill="#DC2626"/></svg>色帯 = セキュリティゾーン</span>
+      <span class="item"><svg><line x1="0" y1="6" x2="30" y2="6" stroke="#57534E" stroke-width="2"/></svg>実線 = データ経路</span>
+      <span class="item"><svg><line x1="0" y1="6" x2="30" y2="6" stroke="#BE185D" stroke-width="1.4" stroke-dasharray="2.5 4"/></svg>破線 = 制御プレーン（eBGP / OSPF / HA VIP）</span>
+      <span class="item"><svg><rect x="1" y="1" width="28" height="10" rx="4" fill="#FDF2F8" stroke="rgba(190,24,93,.35)"/></svg>NAT・VIP注記（FWで実施）</span>
+      <span class="item"><strong>機器・セグメントをクリックで詳細</strong></span>
+    </div>
+  </div>
+
+  <section>
+    <h2>改版履歴</h2>
+    <table class="rev-table">
+      <thead><tr><th>版数</th><th>日付</th><th>変更内容</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">v2.1</td><td class="mono">2026-07-17</td><td>図面表記の改善（レイヤ帯・機器クラス別アイコン・直交配線・両端ポート表記・媒体別色分け・冗長ペア枠）</td></tr>
+        <tr><td class="mono">v2.0</td><td class="mono">2026-03-25</td><td>基本設計承認版。論理構成図にNAT境界・ゾーン区分を追記</td></tr>
+        <tr><td class="mono">v1.1</td><td class="mono">2026-03-10</td><td>FW型番変更（旧FortiGate 100F → 200F）に伴う結線・ポート番号の見直し</td></tr>
+        <tr><td class="mono">v1.0</td><td class="mono">2026-02-20</td><td>初版作成（要件定義完了を受けた構成図ドラフト）</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <nav class="doc-footer" aria-label="前後のドキュメント">
+    <a class="prev" href="02_basic-design.html"><small>前の工程</small>基本設計書</a>
+    <a class="next" href="04_detailed-design.html"><small>次の工程</small>詳細設計書</a>
+  </nav>
+  <p class="mock-note">本ページはUIデザイン案のモックアップです。機器名・IPアドレスなどのデータはすべて架空です。</p>
+</main>
+
+<div id="svgTooltip" role="status"></div>
+
+<aside id="detailPanel" aria-label="機器詳細">
+  <div class="dp-head">
+    <span class="dp-ic" id="dpIc"></span>
+    <div><div class="dp-name" id="dpName"></div><div class="dp-sub" id="dpSub"></div></div>
+    <button class="dp-close" id="dpClose" aria-label="閉じる">×</button>
+  </div>
+  <div class="dp-body" id="dpBody"></div>
+</aside>
+
+<script>
+  "use strict";
+  /* ---- タブ切替（opacity/transformのみ） ---- */
+  const tabs = [...document.querySelectorAll(".tab")];
+  const panels = [...document.querySelectorAll(".panel")];
+  tabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const target = tab.id === "tab-l1" ? "l1" : "l2";
+      tabs.forEach((t) => { const on = t === tab; t.setAttribute("aria-selected", on ? "true" : "false"); t.tabIndex = on ? 0 : -1; });
+      panels.forEach((p) => {
+        if (p.dataset.panel === target) { p.hidden = false; requestAnimationFrame(() => p.classList.add("show")); }
+        else { p.classList.remove("show"); setTimeout(() => { if (!p.classList.contains("show")) p.hidden = true; }, 200); }
+      });
+    });
+  });
+
+  /* ---- ノード/セグメントのホバー・フォーカスで名称+IPのツールチップ ---- */
+  const tip = document.getElementById("svgTooltip");
+  function place(e) { tip.style.left = `${e.clientX + 14}px`; tip.style.top = `${e.clientY + 14}px`; }
+  document.querySelectorAll(".node[data-name], .seg[data-name]").forEach((n) => {
+    n.addEventListener("mouseenter", (e) => {
+      const name = n.dataset.name, ip = n.dataset.ip;
+      tip.innerHTML = ip ? `${name}<span class="ip">${ip}</span>` : name;
+      tip.classList.add("show"); place(e);
+    });
+    n.addEventListener("mousemove", place);
+    n.addEventListener("mouseleave", () => tip.classList.remove("show"));
+    n.addEventListener("focus", (e) => {
+      const rect = n.getBoundingClientRect();
+      tip.innerHTML = `${n.dataset.name}<span class="ip">${n.dataset.ip || ""}</span>`;
+      tip.style.left = `${rect.left}px`; tip.style.top = `${rect.bottom + 8}px`;
+      tip.classList.add("show");
+    });
+    n.addEventListener("blur", () => tip.classList.remove("show"));
+  });
+
+  /* ---- クリックで機器・セグメントの設計詳細を表示 ---- */
+  const DETAILS = {
+    "RTR01": { cls: "rtr", name: "RTR01", sub: "Cisco ISR 4451-X・WAN境界ルータ（ISP-A主系）",
+      kv: [["管理IP", "10.255.0.1/24（VLAN99）"], ["OS", "IOS-XE 17.9.4a"], ["設置", "ラックA-03 U36"], ["自AS", "64500"]],
+      ifs: [["Gi0/0/0", "ISP-A（パッチP-01経由）", "100.64.10.2/30"], ["Gi0/0/1", "FW01 port1", "10.1.1.1/30"], ["Gi0/0/2", "FW02 port2", "10.1.1.5/30"]],
+      route: ["eBGP: AS64500 ⇔ 64496（default routeのみ受信）", "iBGP: RTR01 ⇔ RTR02（経路同期）", "LOCAL_PREF 200＝ISP-A主系優先", "BFD 300ms×3（ISP対向の高速検知）"] },
+    "RTR02": { cls: "rtr", name: "RTR02", sub: "Cisco ISR 4451-X・WAN境界ルータ（ISP-B副系）",
+      kv: [["管理IP", "10.255.0.2/24（VLAN99）"], ["OS", "IOS-XE 17.9.4a"], ["設置", "ラックA-03 U35"], ["自AS", "64500"]],
+      ifs: [["Gi0/0/0", "ISP-B（パッチP-02経由）", "100.64.20.2/30"], ["Gi0/0/1", "FW02 port1", "10.1.1.9/30"], ["Gi0/0/2", "FW01 port2", "10.1.1.13/30"]],
+      route: ["eBGP: AS64500 ⇔ 64497（default routeのみ受信）", "iBGP: RTR01 ⇔ RTR02（経路同期）", "LOCAL_PREF 100＝副系（ISP-A障害時に昇格）", "BFD 300ms×3（ISP対向の高速検知）"] },
+    "FW01": { cls: "fw", name: "FW01", sub: "FortiGate 200F・HA Active",
+      kv: [["管理IP", "10.255.0.5/24（VLAN99）"], ["OS", "FortiOS 7.2.8"], ["設置", "ラックA-03 U33"], ["HA役割", "Active（priority 200）"]],
+      ifs: [["port1", "RTR01 Gi0/0/1（untrust）", "10.1.1.2/30"], ["port2", "RTR02 Gi0/0/2（untrust）", "10.1.1.14/30"], ["Gi0/0", "Core-SW01 Te1/1/1（trust）", "VLAN100 trunk"], ["Gi0/1", "Core-SW02 Te1/1/1（trust）", "VLAN100 trunk"], ["ha1/ha2", "FW02（HA同期）", "heartbeat ×2"]],
+      route: ["OSPF area0（VLAN100 TRANSIT・対 Core）", "default: → RTR01主・RTR02副（static）", "NAPT: 内部 → 203.0.113.1", "DNAT: 203.0.113.2 → 10.1.10.10（VLAN10 Web）", "ゾーン: untrust / trust / dmz / mgmt"] },
+    "FW02": { cls: "fw", name: "FW02", sub: "FortiGate 200F・HA Passive",
+      kv: [["管理IP", "10.255.0.6/24（VLAN99）"], ["OS", "FortiOS 7.2.8"], ["設置", "ラックA-03 U32"], ["HA役割", "Passive（priority 100）"]],
+      ifs: [["port1", "RTR02 Gi0/0/1（untrust）", "10.1.1.10/30"], ["port2", "RTR01 Gi0/0/2（untrust）", "10.1.1.6/30"], ["Gi0/0", "Core-SW01 Te1/1/2（trust）", "VLAN100 trunk"], ["Gi0/1", "Core-SW02 Te1/1/2（trust）", "VLAN100 trunk"], ["ha1/ha2", "FW01（HA同期）", "heartbeat ×2"]],
+      route: ["設定はFW01とHA同期（config sync）", "フェイルオーバ時にVIP 10.1.0.254を引継ぎ", "切替検知: heartbeat断・監視IF down"] },
+    "Core-SW01": { cls: "core", name: "Core-SW01", sub: "Catalyst 9300-48P・SVL主系",
+      kv: [["管理IP", "10.255.0.11/24（VLAN99）"], ["OS", "IOS-XE 17.9.4"], ["設置", "ラックA-03 U22"], ["スタック", "StackWise Virtual（論理1台）"]],
+      ifs: [["Te1/1/1", "FW01 Gi0/0", "VLAN100 trunk"], ["Te1/1/2", "FW02 Gi0/0", "VLAN100 trunk"], ["Gi1/0/1-3", "Access-SW11〜13", "trunk 20/30/99"], ["Gi1/0/4", "WLC01 Te1/0/1", "trunk 40/99"], ["Te1/1/7-8", "Core-SW02", "SVL ×2"]],
+      route: ["SVI: VLAN10 GW 10.1.10.254", "SVI: VLAN20 GW 10.1.20.254 / VLAN30 GW 10.1.30.254", "SVI: VLAN40 GW 10.1.40.254 / VLAN99 GW 10.255.0.254", "VLAN100: 10.1.0.1（OSPF area0・対 FW）", "DHCPリレー: → 10.1.10.20"] },
+    "Core-SW02": { cls: "core", name: "Core-SW02", sub: "Catalyst 9300-48P・SVL副系",
+      kv: [["管理IP", "10.255.0.12/24（VLAN99）"], ["OS", "IOS-XE 17.9.4"], ["設置", "ラックA-03 U21"], ["スタック", "StackWise Virtual（論理1台）"]],
+      ifs: [["Te1/1/1", "FW01 Gi0/1", "VLAN100 trunk"], ["Te1/1/2", "FW02 Gi0/1", "VLAN100 trunk"], ["Gi1/0/1-3", "Access-SW11〜13（副系）", "trunk 20/30/99"], ["Gi1/0/4", "WLC01 Te1/0/2", "trunk 40/99"], ["Te1/1/7-8", "Core-SW01", "SVL ×2"]],
+      route: ["L3設定はSVLでCore-SW01と単一制御面", "SVI・OSPFは「Core-SW01」の項を参照", "SVLリンク断時: Dual-Active Detection（PAgP）"] },
+    "Access-SW11": { cls: "acc", name: "Access-SW11", sub: "Catalyst 9200-48P・3F EPS",
+      kv: [["管理IP", "10.255.0.21/24（VLAN99）"], ["OS", "IOS-XE 17.9.4"], ["設置", "3F EPSラック"], ["給電", "PoE+（IP電話・AP）"]],
+      ifs: [["Gi1/0/47", "Core-SW01 Gi1/0/1", "trunk 20/30/99"], ["Gi1/0/48", "Core-SW02 Gi1/0/1", "trunk 20/30/99"], ["Gi1/0/1-44", "フロア情報コンセント", "access 20＋voice 30"]],
+      route: ["L2運用（SVIなし・管理のVLAN99のみ）", "STP: Rapid-PVST・root＝Core（SVL）", "アップリンク2本でCore両筐体に冗長接続"] },
+    "Access-SW12": { cls: "acc", name: "Access-SW12", sub: "Catalyst 9200-48P・4F EPS",
+      kv: [["管理IP", "10.255.0.22/24（VLAN99）"], ["OS", "IOS-XE 17.9.4"], ["設置", "4F EPSラック"], ["給電", "PoE+（IP電話・AP）"]],
+      ifs: [["Gi1/0/47", "Core-SW01 Gi1/0/2", "trunk 20/30/99"], ["Gi1/0/48", "Core-SW02 Gi1/0/2", "trunk 20/30/99"], ["Gi1/0/1-44", "フロア情報コンセント", "access 20＋voice 30"]],
+      route: ["L2運用（SVIなし・管理のVLAN99のみ）", "STP: Rapid-PVST・root＝Core（SVL）", "アップリンク2本でCore両筐体に冗長接続"] },
+    "Access-SW13": { cls: "acc", name: "Access-SW13", sub: "Catalyst 9200-48P・5F EPS",
+      kv: [["管理IP", "10.255.0.23/24（VLAN99）"], ["OS", "IOS-XE 17.9.4"], ["設置", "5F EPSラック"], ["給電", "PoE+（IP電話・AP）"]],
+      ifs: [["Gi1/0/47", "Core-SW01 Gi1/0/3", "trunk 20/30/99"], ["Gi1/0/48", "Core-SW02 Gi1/0/3", "trunk 20/30/99"], ["Gi1/0/1-44", "フロア情報コンセント", "access 20＋voice 30"]],
+      route: ["L2運用（SVIなし・管理のVLAN99のみ）", "STP: Rapid-PVST・root＝Core（SVL）", "アップリンク2本でCore両筐体に冗長接続"] },
+    "WLC01": { cls: "wlc", name: "WLC01", sub: "Catalyst 9800-L・無線LANコントローラ",
+      kv: [["管理IP", "10.255.0.31/24（VLAN99）"], ["OS", "IOS-XE 17.9.4"], ["AP", "24台（3F/4F/5F 各8台）"], ["接続", "LAG（Te1/0/1-2）"]],
+      ifs: [["Te1/0/1", "Core-SW01 Gi1/0/4", "LAG・trunk 40/99"], ["Te1/0/2", "Core-SW02 Gi1/0/4", "LAG・trunk 40/99"]],
+      route: ["WLAN corp-wifi → VLAN40（WPA3-Enterprise）", "RADIUS: 10.1.10.30（VLAN10内）", "AP管理: CAPWAP・VLAN99"] },
+    "CoreSVL": { cls: "core", name: "Core-SW01/02", sub: "StackWise Virtual（論理1台）",
+      kv: [["管理IP", "10.255.0.11 / .12"], ["機種", "Catalyst 9300-48P ×2"], ["役割", "全VLANのL3 GW・VLAN間ルーティング"]],
+      ifs: [["Te1/1/1-2", "FW01/02（各筐体）", "VLAN100 trunk"], ["Gi1/0/1-4", "Access-SW11〜13・WLC01", "trunk"], ["Te1/1/7-8", "筐体間", "SVL ×2"]],
+      route: ["SVI: VLAN10 .254 / 20 .254 / 30 .254 / 40 .254", "SVI: VLAN99 10.255.0.254 / VLAN100 10.1.0.1", "OSPF area0（VLAN100・対 FW VIP 10.1.0.254）", "DHCPリレー: → 10.1.10.20"] },
+    "VLAN10": { cls: "dmz", name: "VLAN10 SERVER（DMZ）", sub: "公開セグメント",
+      kv: [["サブネット", "10.1.10.0/24"], ["GW", "10.1.10.254（Core SVI）"], ["用途", "公開Web・社内サーバ"], ["公開", "DNAT 203.0.113.2 → 10.1.10.10"]],
+      route: ["FW: untrust→dmz はDNAT宛 443/80 のみ許可", "FW: dmz→trust は原則拒否（例外は申請制）", "DHCP: なし（サーバは固定IP）"] },
+    "VLAN20": { cls: "trust", name: "VLAN20 CLIENT", sub: "有線クライアント",
+      kv: [["サブネット", "10.1.20.0/23"], ["GW", "10.1.20.254（Core SVI）"], ["DHCP", "10.1.20.50〜10.1.21.250"], ["収容", "Access-SW11〜13 access port"]],
+      route: ["trust→untrust: NAPT（203.0.113.1）で許可", "DHCPリレー: Core → 10.1.10.20"] },
+    "VLAN30": { cls: "trust", name: "VLAN30 VOICE", sub: "IP電話",
+      kv: [["サブネット", "10.1.30.0/24"], ["GW", "10.1.30.254（Core SVI）"], ["収容", "voice VLAN（PoE+給電）"]],
+      route: ["QoS: EF（DSCP46）を優先キュー処理", "DHCPリレー: Core → 10.1.10.20（option 150）"] },
+    "VLAN40": { cls: "trust", name: "VLAN40 WLAN", sub: "無線クライアント",
+      kv: [["サブネット", "10.1.40.0/23"], ["GW", "10.1.40.254（Core SVI）"], ["収容", "WLC01配下 corp-wifi"]],
+      route: ["認証: WPA3-Enterprise（RADIUS 10.1.10.30）", "DHCPリレー: Core → 10.1.10.20"] },
+    "VLAN99": { cls: "mgmt", name: "VLAN99 MGMT", sub: "機器管理",
+      kv: [["サブネット", "10.255.0.0/24"], ["GW", "10.255.0.254（Core SVI）"], ["収容", "全機器の管理IP"]],
+      route: ["用途: SSH / SNMP / Syslog（10.255.0.150-151）", "ACL: NW-G端末セグメントのみ許可"] },
+    "VLAN100": { cls: "mgmt", name: "VLAN100 TRANSIT", sub: "FW⇔Core中継",
+      kv: [["サブネット", "10.1.0.0/24"], ["FW側", "VIP 10.1.0.254"], ["Core側", "10.1.0.1（SVI）"]],
+      route: ["OSPF area0：内部経路をFWと交換", "ユーザトラフィックの収容なし（中継専用）"] }
+  };
+  const KEY_ALIAS = { "Core-SW01/02": "CoreSVL" };
+  const dPanel = document.getElementById("detailPanel");
+  const dpIc = document.getElementById("dpIc"), dpName = document.getElementById("dpName"), dpSub = document.getElementById("dpSub"), dpBody = document.getElementById("dpBody");
+  let selEl = null;
+  function keyOf(el) {
+    const raw = el.getAttribute("aria-label") || (el.dataset.name || "").split(/[ （]/)[0];
+    return KEY_ALIAS[raw] || raw;
+  }
+  function closeDetail() {
+    dPanel.classList.remove("open");
+    if (selEl) { selEl.classList.remove("sel"); selEl = null; }
+  }
+  function openDetail(el) {
+    const d = DETAILS[keyOf(el)];
+    if (!d) return;
+    if (selEl) selEl.classList.remove("sel");
+    selEl = el; el.classList.add("sel");
+    dpIc.className = "dp-ic " + d.cls;
+    dpName.textContent = d.name;
+    dpSub.textContent = d.sub;
+    let html = "";
+    html += `<div class="dp-sec"><h3>基本情報</h3><dl class="dp-kv">${d.kv.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl></div>`;
+    if (d.ifs) html += `<div class="dp-sec"><h3>インターフェース</h3><table class="dp-if"><thead><tr><th>自ポート</th><th>対向</th><th>IP / VLAN</th></tr></thead><tbody>${d.ifs.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</tbody></table></div>`;
+    html += `<div class="dp-sec"><h3>L3・ルーティング・ポリシー</h3><ul class="dp-route">${d.route.map((r) => `<li>${r}</li>`).join("")}</ul></div>`;
+    html += `<div class="dp-sec"><h3>参照</h3><dl class="dp-kv"><dt>物理結線</dt><dd><a href="05_rack-and-ports.html" style="color:var(--accent)">ラック搭載図・ポート収容表</a></dd><dt>動作仕様</dt><dd><a href="04_detailed-design.html" style="color:var(--accent)">詳細設計書</a></dd></dl></div>`;
+    dpBody.innerHTML = html;
+    dpBody.scrollTop = 0;
+    dPanel.classList.add("open");
+  }
+  document.querySelectorAll(".node[data-name], .seg[data-name]").forEach((el) => {
+    el.addEventListener("click", (e) => { e.stopPropagation(); openDetail(el); });
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDetail(el); }
+    });
+  });
+  document.getElementById("dpClose").addEventListener("click", closeDetail);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDetail(); });
+  document.addEventListener("click", (e) => {
+    if (dPanel.classList.contains("open") && !dPanel.contains(e.target)) closeDetail();
+  });
+</script>
+</body>
+</html>

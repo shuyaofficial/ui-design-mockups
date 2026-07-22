@@ -156,6 +156,12 @@
   @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; animation: none !important; }
   }
+  @media print {
+    .site-header, .doc-footer, .mock-note { display: none !important; }
+    body { background: #FFFFFF; }
+    .group, .phase-progress { break-inside: avoid; }
+    .doc-card { box-shadow: none; }
+  }
 </style>
 </head>
 <body>
@@ -211,12 +217,12 @@
         <div class="phase-step active">
           <div class="ps-head"><span class="ps-icon">◐</span>構築・移行</div>
           <div class="ps-date mono">05-07 → 06-12</div>
-          <div class="ps-track"><div class="ps-fill" style="width:94%"></div></div>
+          <div class="ps-track"><div class="ps-fill" style="width:85%"></div></div>
         </div>
         <div class="phase-step active">
           <div class="ps-head"><span class="ps-icon">◐</span>試験</div>
           <div class="ps-date mono">05-25 → 06-26</div>
-          <div class="ps-track"><div class="ps-fill" style="width:50%"></div></div>
+          <div class="ps-track"><div class="ps-fill" style="width:65%"></div></div>
         </div>
         <div class="phase-step todo">
           <div class="ps-head"><span class="ps-icon">○</span>運用引継</div>
@@ -236,7 +242,7 @@
     <div class="group">
       <div class="group-head"><h3>要件定義</h3><span class="group-date mono">01-13 → 02-13</span><span class="group-status done">完了</span></div>
       <div class="cards">
-        <a class="doc-card" href="01_要件定義書.html">
+        <a class="doc-card" href="01_requirements.html">
           <div class="card-top"><span class="badge"><span class="dot"></span>承認済</span><span class="card-ver">v1.2</span></div>
           <h4>要件定義書</h4>
           <p>目的・範囲・要件（可用性/性能/セキュリティ/運用/制約）を定義する起点ドキュメント</p>
@@ -247,12 +253,12 @@
     <div class="group">
       <div class="group-head"><h3>基本設計</h3><span class="group-date mono">02-16 → 03-27</span><span class="group-status done">完了</span></div>
       <div class="cards">
-        <a class="doc-card" href="02_基本設計書.html">
+        <a class="doc-card" href="02_basic-design.html">
           <div class="card-top"><span class="badge"><span class="dot"></span>承認済</span><span class="card-ver">v2.1</span></div>
           <h4>基本設計書</h4>
           <p>物理/論理/セキュリティ/高可用性/管理の5領域で設計方針と採用理由を確定</p>
         </a>
-        <a class="doc-card" href="03_物理・論理構成図.html">
+        <a class="doc-card" href="03_network-diagrams.html">
           <div class="card-top"><span class="badge"><span class="dot"></span>承認済</span><span class="card-ver">v2.0</span></div>
           <h4>物理・論理構成図</h4>
           <p>ラックA-03の物理結線とVLAN/ルーティングの論理構成を図で正とする</p>
@@ -263,12 +269,12 @@
     <div class="group">
       <div class="group-head"><h3>詳細設計</h3><span class="group-date mono">03-30 → 05-01</span><span class="group-status done">完了</span></div>
       <div class="cards">
-        <a class="doc-card" href="04_詳細設計書.html">
+        <a class="doc-card" href="04_detailed-design.html">
           <div class="card-top"><span class="badge"><span class="dot"></span>承認済</span><span class="card-ver">v1.3</span></div>
           <h4>詳細設計書</h4>
           <p>基本設計の方針を機器ごとの動作仕様（OSPF/BGP/HA/QoS等）に落とし込む</p>
         </a>
-        <a class="doc-card" href="05_ラック搭載図・ポート収容表.html">
+        <a class="doc-card" href="05_rack-and-ports.html">
           <div class="card-top"><span class="badge"><span class="dot"></span>承認済</span><span class="card-ver">v1.1</span></div>
           <h4>ラック搭載図・ポート収容表</h4>
           <p>ラックA-03の搭載図とケーブル収容・電源系統の対応表</p>
@@ -287,7 +293,7 @@
     </div>
 
     <div class="group">
-      <div class="group-head"><h3>構築・移行</h3><span class="group-date mono">05-07 → 06-12</span><span class="group-status active">進行中 94%</span></div>
+      <div class="group-head"><h3>構築・移行</h3><span class="group-date mono">05-07 → 06-12</span><span class="group-status active">進行中 85%</span></div>
       <div class="cards">
         <a class="doc-card ext" href="../A_機能美ドキュメントUI/procedure.html">
           <div class="card-top"><span class="ext-badge">CATEGORY A</span></div>
@@ -298,9 +304,9 @@
     </div>
 
     <div class="group">
-      <div class="group-head"><h3>試験</h3><span class="group-date mono">05-25 → 06-26</span><span class="group-status active">進行中 50%</span></div>
+      <div class="group-head"><h3>試験</h3><span class="group-date mono">05-25 → 06-26</span><span class="group-status active">進行中 65%</span></div>
       <div class="cards">
-        <a class="doc-card" href="06_試験仕様書・結果報告書.html">
+        <a class="doc-card" href="06_test-spec-report.html">
           <div class="card-top"><span class="badge"><span class="dot" style="background:var(--warn)"></span>試験中</span><span class="card-ver">v1.0</span></div>
           <h4>試験仕様書・結果報告書</h4>
           <p>単体/結合/障害の3試験区分で手順・判定基準・結果を記録</p>
@@ -311,7 +317,7 @@
     <div class="group">
       <div class="group-head"><h3>運用引継</h3><span class="group-date mono">06-29 → 07-31</span><span class="group-status todo">未着手</span></div>
       <div class="cards">
-        <a class="doc-card" href="08_運用保守マニュアル.html">
+        <a class="doc-card" href="08_operations-manual.html">
           <div class="card-top"><span class="badge"><span class="dot" style="background:var(--warn)"></span>レビュー中</span><span class="card-ver">v0.9</span></div>
           <h4>運用保守マニュアル</h4>
           <p>監視項目・障害切り分けフロー・定期メンテナンスと引継チェック</p>
@@ -332,7 +338,7 @@
     <div class="group">
       <div class="group-head"><h3>横断管理</h3><span class="group-date mono">全期間</span><span class="group-status active">進行中</span></div>
       <div class="cards">
-        <a class="doc-card" href="07_WBS・課題管理表.html">
+        <a class="doc-card" href="07_wbs-issues.html">
           <div class="card-top"><span class="badge"><span class="dot" style="background:var(--neutral)"></span>週次更新</span><span class="card-ver">—</span></div>
           <h4>WBS・課題管理表</h4>
           <p>6フェーズのWBSガントと課題管理表。今日線で進捗を可視化</p>

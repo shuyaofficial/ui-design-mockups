@@ -145,12 +145,18 @@
     .doc-footer a { min-width: 0; }
     .doc-footer .next { margin-left: 0; }
   }
+  @media print {
+    .site-header, .doc-footer, .mock-note, .tabs { display: none !important; }
+    body { background: #FFFFFF; }
+    .tab-panel[hidden] { display: block !important; }
+    .test-card { break-inside: avoid; box-shadow: none; }
+  }
 </style>
 </head>
 <body>
 
 <header class="site-header">
-  <a class="back" href="00_ドキュメントマップ.html">← ドキュメントマップ</a>
+  <a class="back" href="00_document-map.html">← ドキュメントマップ</a>
   <div class="brand">本社NW更改<span>PJ</span></div>
   <span class="phase-chip">PHASE 5 試験</span>
   <div class="header-meta">PJ-2026-NW01 / 東京DC・本社3〜5F</div>
@@ -165,7 +171,7 @@
       <span class="badge">最終更新 2026-06-10</span>
       <span class="badge">作成: 高橋（構築） / 承認: 佐藤（NW-G）</span>
     </div>
-    <p class="lede">単体→結合→障害の順に、要件定義書で定めた合否基準を実機で検証する。各項目は「試験手順」と「合否判定基準」を対で示し、実施結果と要件IDへのトレースを1画面で確認できるようにする。</p>
+    <p class="lede">単体→結合→障害の順に、要件定義書で定めた合否基準を実機で検証する。各項目は「試験手順」と「合否判定基準」を対で示し、実施結果と要件IDへのトレースを1画面で確認できるようにする。以下に展開するのは全48項目のうち代表16項目の抜粋（全項目は試験管理台帳を正とする）。</p>
 
     <section id="summary" aria-label="結果サマリ">
       <h2>結果サマリ</h2>
@@ -187,8 +193,8 @@
   </main>
 
   <nav class="doc-footer" aria-label="前後のドキュメント">
-    <a class="prev" href="05_ラック搭載図・ポート収容表.html"><small>前の工程</small>ラック搭載図・ポート収容表</a>
-    <a class="next" href="07_WBS・課題管理表.html"><small>次の工程</small>WBS・課題管理表</a>
+    <a class="prev" href="05_rack-and-ports.html"><small>前の工程</small>ラック搭載図・ポート収容表</a>
+    <a class="next" href="07_wbs-issues.html"><small>次の工程</small>WBS・課題管理表</a>
   </nav>
   <p class="mock-note">本ページはUIデザイン案のモックアップです。機器名・IPアドレス・人名などのデータはすべて架空です。</p>
 </div>
@@ -291,7 +297,7 @@ function downtimeBar(dt) {
 
 function renderReqChips(reqs) {
   if (!reqs || !reqs.length) return "";
-  return `<div class="req-chips">${reqs.map(r => `<a class="req-chip" href="01_要件定義書.html#${r}">${r}</a>`).join("")}</div>`;
+  return `<div class="req-chips">${reqs.map(r => `<a class="req-chip" href="01_requirements.html#${r}">${r}</a>`).join("")}</div>`;
 }
 
 function renderResult(r, note) {

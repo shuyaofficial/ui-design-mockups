@@ -73,7 +73,14 @@
   svg.rack { width: 100%; height: auto; display: block; }
 
   .u-eq rect { fill: var(--raised); stroke: var(--ink-3); stroke-width: 1.2; cursor: pointer; transition: stroke .15s var(--ease), fill .15s var(--ease), stroke-width .15s var(--ease); }
+  .u-eq.pp rect { fill: #F5F5F4; }
+  .u-eq.rtr rect { fill: #EFF6FF; stroke: #93C5FD; }
+  .u-eq.fw rect { fill: #FEF2F2; stroke: #FCA5A5; }
+  .u-eq.core rect { fill: #FDF2F8; stroke: #F9A8D4; }
   .u-eq.hi rect { stroke: var(--accent); stroke-width: 2; fill: var(--accent-soft); }
+  .u-rail line { stroke: var(--border); stroke-width: 1; }
+  .u-rail text { font-size: 8.5px; font-family: var(--mono); fill: var(--ink-3); text-anchor: end; }
+  .u-rail text.mark { fill: var(--ink-2); font-weight: 700; }
   .u-guide rect { fill: #F5F5F4; stroke: var(--border); stroke-width: 1; }
   .u-blank { fill: url(#hatch); stroke: var(--border); stroke-width: 1; }
   .u-text { font-size: 12px; fill: var(--ink); text-anchor: middle; pointer-events: none; }
@@ -133,12 +140,19 @@
     .doc-footer a { min-width: 0; }
     .doc-footer .next { margin-left: 0; }
   }
+  @media print {
+    .site-header, .doc-footer, .mock-note { display: none !important; }
+    body { background: #FFFFFF; }
+    .layout2 { grid-template-columns: 340px minmax(0, 1fr); }
+    .rack-col { position: static; }
+    section { break-inside: avoid; }
+  }
 </style>
 </head>
 <body>
 
 <header class="site-header">
-  <a class="back" href="00_ドキュメントマップ.html">← ドキュメントマップ</a>
+  <a class="back" href="00_document-map.html">← ドキュメントマップ</a>
   <div class="brand">本社NW更改<span>PJ</span></div>
   <span class="phase-chip">PHASE 3 詳細設計</span>
   <div class="header-meta">PJ-2026-NW01 / 東京DC・本社3〜5F</div>
@@ -172,25 +186,11 @@
           <text class="pdu-label" x="55" y="360" transform="rotate(-90 55 360)">PDU-A系</text>
           <text class="pdu-label" x="259" y="360" transform="rotate(-90 259 360)">PDU-B系</text>
 
-          <!-- U目盛（占有スロットに付与、間引きは空きU側で対応） -->
-          <text class="u-scale" x="38" y="48">U42-40</text>
-          <text class="u-scale" x="38" y="95">U38</text>
-          <text class="u-scale" x="38" y="127">U36</text>
-          <text class="u-scale" x="38" y="143">U35</text>
-          <text class="u-scale" x="38" y="175">U33</text>
-          <text class="u-scale" x="38" y="191">U32</text>
-          <text class="u-scale" x="38" y="220">U30</text>
-          <text class="u-scale" x="38" y="300">U25</text>
-          <text class="u-scale" x="38" y="351">U22</text>
-          <text class="u-scale" x="38" y="367">U21</text>
-          <text class="u-scale" x="38" y="383">U20</text>
-          <text class="u-scale" x="38" y="460">U15</text>
-          <text class="u-scale" x="38" y="540">U10</text>
-          <text class="u-scale" x="38" y="620">U5</text>
-          <text class="u-scale" x="38" y="680">U1-2</text>
+          <!-- U目盛（1U刻み・JSで生成） -->
+          <g class="u-rail" id="uRail" aria-hidden="true"></g>
 
           <!-- 光パッチパネル U42-40 -->
-          <g class="u-eq" data-host="PatchPanel" tabindex="0" role="img" aria-label="光パッチパネル U42-40">
+          <g class="u-eq pp" data-host="PatchPanel" tabindex="0" role="img" aria-label="光パッチパネル U42-40">
             <rect x="70" y="20" width="176" height="48" rx="3"/>
             <text class="u-text" x="158" y="40" style="font-weight:700">光パッチパネル</text>
             <text class="u-text sub" x="158" y="58">ISP-A/B上流 光成端</text>
@@ -200,41 +200,40 @@
           <rect class="u-blank" x="70" y="100" width="176" height="16"/>
 
           <!-- RTR01/02 -->
-          <g class="u-eq" data-host="RTR01" tabindex="0" role="img" aria-label="RTR01 ISR4451-X"><rect x="70" y="116" width="176" height="16"/><text class="u-text" x="158" y="127">RTR01 ISR4451-X</text></g>
-          <g class="u-eq" data-host="RTR02" tabindex="0" role="img" aria-label="RTR02 ISR4451-X"><rect x="70" y="132" width="176" height="16"/><text class="u-text" x="158" y="143">RTR02 ISR4451-X</text></g>
+          <g class="u-eq rtr" data-host="RTR01" tabindex="0" role="img" aria-label="RTR01 ISR4451-X"><rect x="70" y="116" width="176" height="16"/><text class="u-text" x="158" y="127">RTR01 ISR4451-X</text></g>
+          <g class="u-eq rtr" data-host="RTR02" tabindex="0" role="img" aria-label="RTR02 ISR4451-X"><rect x="70" y="132" width="176" height="16"/><text class="u-text" x="158" y="143">RTR02 ISR4451-X</text></g>
           <rect class="u-blank" x="70" y="148" width="176" height="16"/>
 
           <!-- FW01/02 -->
-          <g class="u-eq" data-host="FW01" tabindex="0" role="img" aria-label="FW01 FortiGate200F"><rect x="70" y="164" width="176" height="16"/><text class="u-text" x="158" y="175">FW01 FortiGate200F</text></g>
-          <g class="u-eq" data-host="FW02" tabindex="0" role="img" aria-label="FW02 FortiGate200F"><rect x="70" y="180" width="176" height="16"/><text class="u-text" x="158" y="191">FW02 FortiGate200F</text></g>
+          <g class="u-eq fw" data-host="FW01" tabindex="0" role="img" aria-label="FW01 FortiGate200F"><rect x="70" y="164" width="176" height="16"/><text class="u-text" x="158" y="175">FW01 FortiGate200F</text></g>
+          <g class="u-eq fw" data-host="FW02" tabindex="0" role="img" aria-label="FW02 FortiGate200F"><rect x="70" y="180" width="176" height="16"/><text class="u-text" x="158" y="191">FW02 FortiGate200F</text></g>
 
           <!-- U31-U23 空き（将来増設用） -->
           <rect class="u-blank" x="70" y="196" width="176" height="144"/>
-          <line class="u-tick" x1="64" y1="220" x2="70" y2="220"/>
-          <line class="u-tick" x1="64" y1="300" x2="70" y2="300"/>
           <text class="u-text sub" x="158" y="272" style="fill:var(--ink-3)">空き（将来増設用）</text>
 
           <!-- Core-SW01/02 -->
-          <g class="u-eq" data-host="Core-SW01" tabindex="0" role="img" aria-label="Core-SW01 Catalyst9300-48P"><rect x="70" y="340" width="176" height="16"/><text class="u-text" x="158" y="351">Core-SW01 C9300-48P</text></g>
-          <g class="u-eq" data-host="Core-SW02" tabindex="0" role="img" aria-label="Core-SW02 Catalyst9300-48P"><rect x="70" y="356" width="176" height="16"/><text class="u-text" x="158" y="367">Core-SW02 C9300-48P</text></g>
+          <g class="u-eq core" data-host="Core-SW01" tabindex="0" role="img" aria-label="Core-SW01 Catalyst9300-48P"><rect x="70" y="340" width="176" height="16"/><text class="u-text" x="158" y="351">Core-SW01 C9300-48P</text></g>
+          <g class="u-eq core" data-host="Core-SW02" tabindex="0" role="img" aria-label="Core-SW02 Catalyst9300-48P"><rect x="70" y="356" width="176" height="16"/><text class="u-text" x="158" y="367">Core-SW02 C9300-48P</text></g>
           <g class="u-guide"><rect x="70" y="372" width="176" height="16"/><text class="u-text" x="158" y="383">ケーブルガイド</text></g>
 
           <!-- U19-U3 空き（将来増設用） -->
           <rect class="u-blank" x="70" y="388" width="176" height="272"/>
-          <line class="u-tick" x1="64" y1="460" x2="70" y2="460"/>
-          <line class="u-tick" x1="64" y1="540" x2="70" y2="540"/>
-          <line class="u-tick" x1="64" y1="620" x2="70" y2="620"/>
           <text class="u-text sub" x="158" y="528" style="fill:var(--ink-3)">空き（将来増設用）</text>
 
           <!-- 予備 U1-2（将来UPS用の確保区画。現状は非搭載のため相互ハイライト対象外） -->
           <g class="u-guide"><rect x="70" y="660" width="176" height="32" rx="3"/><text class="u-text" x="158" y="680">予備（将来UPS）</text></g>
         </svg>
       </div>
+
+
       <div class="legend-diagram" aria-hidden="true">
-        <span class="item"><svg><rect x="0" y="0" width="22" height="14" fill="#FFFFFF" stroke="#A8A29E"/></svg>搭載機器（ホバーで表と相互ハイライト）</span>
-        <span class="item"><svg><rect x="0" y="0" width="22" height="14" fill="#F5F5F4" stroke="#E7E5E4"/></svg>ケーブルガイド</span>
-        <span class="item"><svg><rect x="0" y="0" width="22" height="14" fill="url(#hatch)" stroke="#E7E5E4"/></svg>空きU</span>
-        <span class="item"><svg><rect x="0" y="0" width="22" height="14" fill="#F5F5F4" stroke="#E7E5E4"/></svg>PDU-A/B系（縦型2本）</span>
+        <span class="item"><svg width="22" height="14"><rect x="0" y="0" width="22" height="14" fill="#EFF6FF" stroke="#93C5FD"/></svg>ルータ</span>
+        <span class="item"><svg width="22" height="14"><rect x="0" y="0" width="22" height="14" fill="#FEF2F2" stroke="#FCA5A5"/></svg>ファイアウォール</span>
+        <span class="item"><svg width="22" height="14"><rect x="0" y="0" width="22" height="14" fill="#FDF2F8" stroke="#F9A8D4"/></svg>コアSW</span>
+        <span class="item"><svg width="22" height="14"><rect x="0" y="0" width="22" height="14" fill="#F5F5F4" stroke="#A8A29E"/></svg>パネル・ガイド類</span>
+        <span class="item"><svg width="22" height="14"><rect x="0" y="0" width="22" height="14" fill="url(#hatch)" stroke="#E7E5E4"/></svg>空きU</span>
+        <span class="item">色 = 機器区分（構成図と共通）/ ホバーで表と相互ハイライト</span>
       </div>
 
       <h2 style="margin-top:28px">電源系統</h2>
@@ -263,14 +262,34 @@
   </div>
 
   <nav class="doc-footer" aria-label="前後のドキュメント">
-    <a class="prev" href="04_詳細設計書.html"><small>前の工程</small>詳細設計書</a>
-    <a class="next" href="06_試験仕様書・結果報告書.html"><small>次の工程</small>試験仕様書・結果報告書</a>
+    <a class="prev" href="04_detailed-design.html"><small>前の工程</small>詳細設計書</a>
+    <a class="next" href="06_test-spec-report.html"><small>次の工程</small>試験仕様書・結果報告書</a>
   </nav>
   <p class="mock-note">本ページはUIデザイン案のモックアップです。機器名・IPアドレス・ケーブルIDなどのデータはすべて架空です。</p>
 </main>
 
 <script>
   "use strict";
+  /* ---- U目盛レール生成：1U刻み・5Uごとに強調ラベル ---- */
+  const rail = document.getElementById("uRail");
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  for (let u = 1; u <= 42; u++) {
+    const yTop = 20 + (42 - u) * 16;
+    const tick = document.createElementNS(SVG_NS, "line");
+    tick.setAttribute("x1", "64"); tick.setAttribute("x2", "70");
+    tick.setAttribute("y1", yTop); tick.setAttribute("y2", yTop);
+    rail.appendChild(tick);
+    const label = document.createElementNS(SVG_NS, "text");
+    label.setAttribute("x", "40"); label.setAttribute("y", yTop + 11.5);
+    if (u % 5 === 0 || u === 1 || u === 42) label.setAttribute("class", "mark");
+    label.textContent = u;
+    rail.appendChild(label);
+  }
+  const bottomTick = document.createElementNS(SVG_NS, "line");
+  bottomTick.setAttribute("x1", "64"); bottomTick.setAttribute("x2", "70");
+  bottomTick.setAttribute("y1", "692"); bottomTick.setAttribute("y2", "692");
+  rail.appendChild(bottomTick);
+
   /* ---- ダミーデータ: 実運用ではケーブル管理台帳から差し替える ---- */
   const PORTS = [
     { id: "CBL-0001", self: "RTR01", sport: "Gi0/0/0", peer: "光パッチパネル", pport: "P-01", type: "OM4 LC-LC", use: "ISP-A（AS64496）上流", hosts: "RTR01 PatchPanel" },

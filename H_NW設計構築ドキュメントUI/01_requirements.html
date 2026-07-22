@@ -150,12 +150,18 @@
     .doc-footer a { min-width: 0; }
     .doc-footer .next { margin-left: 0; }
   }
+  @media print {
+    .site-header, .nav, .doc-footer, .mock-note { display: none !important; }
+    body { background: #FFFFFF; }
+    .layout { display: block; }
+    section { break-inside: avoid; }
+  }
 </style>
 </head>
 <body>
 
 <header class="site-header">
-  <a class="back" href="00_ドキュメントマップ.html">← ドキュメントマップ</a>
+  <a class="back" href="00_document-map.html">← ドキュメントマップ</a>
   <div class="brand">本社NW更改<span>PJ</span></div>
   <span class="phase-chip">PHASE 1 要件定義</span>
   <div class="header-meta">PJ-2026-NW01 / 東京DC・本社3〜5F</div>
@@ -176,7 +182,7 @@
   </nav>
 
   <main class="doc">
-    <div class="breadcrumb"><a href="00_ドキュメントマップ.html">ドキュメントマップ</a> / 要件定義書</div>
+    <div class="breadcrumb"><a href="00_document-map.html">ドキュメントマップ</a> / 要件定義書</div>
     <h1>要件定義書</h1>
     <div class="doc-meta">
       <span class="badge ver">v1.2</span>
@@ -276,21 +282,21 @@
       <table class="req-table">
         <thead><tr><th>ID</th><th>要件概要</th><th>基本設計</th><th>試験</th></tr></thead>
         <tbody>
-          <tr><td><span class="req-id">REQ-A01</span></td><td>可用性（冗長化）</td><td><a class="ref-chip" href="02_基本設計書.html#p4">§4 高可用性設計</a></td><td><a class="ref-chip" href="06_試験仕様書・結果報告書.html">FT-01</a><a class="ref-chip" href="06_試験仕様書・結果報告書.html">FT-02</a><a class="ref-chip" href="06_試験仕様書・結果報告書.html">FT-06</a></td></tr>
-          <tr><td><span class="req-id">REQ-A02</span></td><td>切替時間（RTO）</td><td><a class="ref-chip" href="02_基本設計書.html#p4">§4 高可用性設計</a></td><td><a class="ref-chip" href="06_試験仕様書・結果報告書.html">FT-01</a><a class="ref-chip" href="06_試験仕様書・結果報告書.html">FT-02</a><a class="ref-chip" href="06_試験仕様書・結果報告書.html">FT-03</a><a class="ref-chip" href="06_試験仕様書・結果報告書.html">FT-05</a></td></tr>
-          <tr><td><span class="req-id">REQ-P01</span></td><td>性能（帯域）</td><td><a class="ref-chip" href="02_基本設計書.html#p1">§1 物理設計</a></td><td><a class="ref-chip" href="06_試験仕様書・結果報告書.html">IT-01</a></td></tr>
-          <tr><td><span class="req-id">REQ-P02</span></td><td>拡張性（ポート利用率）</td><td><a class="ref-chip" href="02_基本設計書.html#p1">§1 物理設計</a></td><td><a class="ref-chip" href="08_運用保守マニュアル.html">運用監視で継続確認</a></td></tr>
-          <tr><td><span class="req-id">REQ-S01</span></td><td>セキュリティ（管理アクセス）</td><td><a class="ref-chip" href="02_基本設計書.html#p5">§5 管理設計</a></td><td><a class="ref-chip" href="06_試験仕様書・結果報告書.html">UT-03</a></td></tr>
-          <tr><td><span class="req-id">REQ-S02</span></td><td>分離（VLAN/ゾーン）</td><td><a class="ref-chip" href="02_基本設計書.html#p3">§3 セキュリティ設計</a></td><td><a class="ref-chip" href="06_試験仕様書・結果報告書.html">IT-05</a></td></tr>
-          <tr><td><span class="req-id">REQ-M01</span></td><td>運用（監視統合・台帳）</td><td><a class="ref-chip" href="02_基本設計書.html#p5">§5 管理設計</a></td><td><a class="ref-chip" href="08_運用保守マニュアル.html">引継チェックリスト</a></td></tr>
-          <tr><td><span class="req-id">REQ-C01</span></td><td>制約（切替作業枠）</td><td><a class="ref-chip" href="02_基本設計書.html#p4">§4 高可用性設計</a></td><td><a class="ref-chip" href="06_試験仕様書・結果報告書.html">FT-01〜06（切替作業内）</a></td></tr>
+          <tr><td><span class="req-id">REQ-A01</span></td><td>可用性（冗長化）</td><td><a class="ref-chip" href="02_basic-design.html#p4">§4 高可用性設計</a></td><td><a class="ref-chip" href="06_test-spec-report.html">FT-01</a><a class="ref-chip" href="06_test-spec-report.html">FT-02</a><a class="ref-chip" href="06_test-spec-report.html">FT-06</a></td></tr>
+          <tr><td><span class="req-id">REQ-A02</span></td><td>切替時間（RTO）</td><td><a class="ref-chip" href="02_basic-design.html#p4">§4 高可用性設計</a></td><td><a class="ref-chip" href="06_test-spec-report.html">FT-01</a><a class="ref-chip" href="06_test-spec-report.html">FT-02</a><a class="ref-chip" href="06_test-spec-report.html">FT-03</a><a class="ref-chip" href="06_test-spec-report.html">FT-05</a></td></tr>
+          <tr><td><span class="req-id">REQ-P01</span></td><td>性能（帯域）</td><td><a class="ref-chip" href="02_basic-design.html#p1">§1 物理設計</a></td><td><a class="ref-chip" href="06_test-spec-report.html">IT-01</a></td></tr>
+          <tr><td><span class="req-id">REQ-P02</span></td><td>拡張性（ポート利用率）</td><td><a class="ref-chip" href="02_basic-design.html#p1">§1 物理設計</a></td><td><a class="ref-chip" href="08_operations-manual.html">運用監視で継続確認</a></td></tr>
+          <tr><td><span class="req-id">REQ-S01</span></td><td>セキュリティ（管理アクセス）</td><td><a class="ref-chip" href="02_basic-design.html#p5">§5 管理設計</a></td><td><a class="ref-chip" href="06_test-spec-report.html">UT-03</a></td></tr>
+          <tr><td><span class="req-id">REQ-S02</span></td><td>分離（VLAN/ゾーン）</td><td><a class="ref-chip" href="02_basic-design.html#p3">§3 セキュリティ設計</a></td><td><a class="ref-chip" href="06_test-spec-report.html">IT-05</a></td></tr>
+          <tr><td><span class="req-id">REQ-M01</span></td><td>運用（監視統合・台帳）</td><td><a class="ref-chip" href="02_basic-design.html#p5">§5 管理設計</a></td><td><a class="ref-chip" href="08_operations-manual.html">引継チェックリスト</a></td></tr>
+          <tr><td><span class="req-id">REQ-C01</span></td><td>制約（切替作業枠）</td><td><a class="ref-chip" href="02_basic-design.html#p4">§4 高可用性設計</a></td><td><a class="ref-chip" href="06_test-spec-report.html">FT-01〜06（切替作業内）</a></td></tr>
         </tbody>
       </table>
     </section>
 
     <nav class="doc-footer" aria-label="前後のドキュメント">
-      <a class="prev" href="00_ドキュメントマップ.html"><small>前の工程</small>ドキュメントマップ</a>
-      <a class="next" href="02_基本設計書.html"><small>次の工程</small>基本設計書</a>
+      <a class="prev" href="00_document-map.html"><small>前の工程</small>ドキュメントマップ</a>
+      <a class="next" href="02_basic-design.html"><small>次の工程</small>基本設計書</a>
     </nav>
     <p class="mock-note">本ページはUIデザイン案のモックアップです。機器名・IPアドレス・人名などのデータはすべて架空です。</p>
   </main>

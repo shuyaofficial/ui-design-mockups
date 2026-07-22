@@ -153,12 +153,19 @@
     .doc-footer a { min-width: 0; }
     .doc-footer .next { margin-left: 0; }
   }
+  @media print {
+    .site-header, .nav, .doc-footer, .mock-note, .copy-btn { display: none !important; }
+    body { background: #FFFFFF; }
+    .layout { display: block; }
+    section, .code-block { break-inside: avoid; }
+    pre { white-space: pre-wrap; }
+  }
 </style>
 </head>
 <body>
 
 <header class="site-header">
-  <a class="back" href="00_ドキュメントマップ.html">← ドキュメントマップ</a>
+  <a class="back" href="00_document-map.html">← ドキュメントマップ</a>
   <div class="brand">本社NW更改<span>PJ</span></div>
   <span class="phase-chip">PHASE 3 詳細設計</span>
   <div class="header-meta">PJ-2026-NW01 / 東京DC・本社3〜5F</div>
@@ -184,7 +191,7 @@
       <span class="badge">最終更新 2026-04-28</span>
       <span class="badge">作成: 田中・鈴木（NW-G） / 承認: 佐藤（NW-G）</span>
     </div>
-    <p class="lead"><a href="02_基本設計書.html">基本設計書</a>の方針を、機器ごとの具体的な動作仕様に展開する。</p>
+    <p class="lead"><a href="02_basic-design.html">基本設計書</a>の方針を、機器ごとの具体的な動作仕様に展開する。</p>
     <div class="callout">
       <span class="icon">i</span>
       <div><strong>役割分担</strong>機器へ投入する全設定値の一覧は<a href="../A_機能美ドキュメントUI/parameter-sheet.html">パラメータシート</a>を参照。本書は設定値の<strong>根拠となる動作仕様</strong>を定義する。</div>
@@ -192,7 +199,7 @@
 
     <section id="core-sw">
       <h2>Core-SW（Core-SW01 / Core-SW02）<a class="perma" href="#core-sw">#</a></h2>
-      <p class="note">L3コア。StackWise Virtualで2台を論理的に1台化し、基幹10Gbpsとコア機器障害3秒以内を実現する。 <a class="req-chip" href="01_要件定義書.html#REQ-A02">REQ-A02</a><a class="req-chip" href="01_要件定義書.html#REQ-P01">REQ-P01</a></p>
+      <p class="note">L3コア。StackWise Virtualで2台を論理的に1台化し、基幹10Gbpsとコア機器障害3秒以内を実現する。 <a class="req-chip" href="01_requirements.html#REQ-A02">REQ-A02</a><a class="req-chip" href="01_requirements.html#REQ-P01">REQ-P01</a></p>
       <table class="spec-table">
         <thead><tr><th>項目</th><th>仕様</th></tr></thead>
         <tbody>
@@ -233,7 +240,7 @@
 
     <section id="rtr">
       <h2>RTR（RTR01 / RTR02）<a class="perma" href="#rtr">#</a></h2>
-      <p class="note">インターネットルータ。ISP-A（AS64496・本線）/ ISP-B（AS64497・バックアップ）とeBGPで冗長化する。 <a class="req-chip" href="01_要件定義書.html#REQ-A02">REQ-A02</a><a class="req-chip" href="01_要件定義書.html#REQ-P01">REQ-P01</a></p>
+      <p class="note">インターネットルータ。ISP-A（AS64496・本線）/ ISP-B（AS64497・バックアップ）とeBGPで冗長化する。 <a class="req-chip" href="01_requirements.html#REQ-A02">REQ-A02</a><a class="req-chip" href="01_requirements.html#REQ-P01">REQ-P01</a></p>
       <table class="spec-table">
         <thead><tr><th>項目</th><th>仕様</th></tr></thead>
         <tbody>
@@ -263,7 +270,7 @@
 
     <section id="fw">
       <h2>FW（FW01 / FW02）<a class="perma" href="#fw">#</a></h2>
-      <p class="note">FortiGate 200F。Active/Passive HAでFW障害切替5秒以内、ゾーン間アクセス制御・NATを実施する。 <a class="req-chip" href="01_要件定義書.html#REQ-A02">REQ-A02</a><a class="req-chip" href="01_要件定義書.html#REQ-S02">REQ-S02</a></p>
+      <p class="note">FortiGate 200F。Active/Passive HAでFW障害切替5秒以内、ゾーン間アクセス制御・NATを実施する。 <a class="req-chip" href="01_requirements.html#REQ-A02">REQ-A02</a><a class="req-chip" href="01_requirements.html#REQ-S02">REQ-S02</a></p>
       <table class="spec-table">
         <thead><tr><th>項目</th><th>仕様</th></tr></thead>
         <tbody>
@@ -273,7 +280,7 @@
           <tr><td>ゾーン</td><td>Untrust（RTR側）/ DMZ相当（公開サーバ）/ Trust（社内）/ 管理の4ゾーン、ゾーン間にUTM適用</td></tr>
         </tbody>
       </table>
-      <p class="note">NAT仕様（基本設計書 <a href="02_基本設計書.html#p2-5">2.5 アドレス変換設計</a> の実装値）</p>
+      <p class="note">NAT仕様（基本設計書 <a href="02_basic-design.html#p2-5">2.5 アドレス変換設計</a> の実装値）</p>
       <table class="spec-table">
         <thead><tr><th>種別</th><th>内部</th><th>外部</th><th>用途</th></tr></thead>
         <tbody>
@@ -295,7 +302,7 @@
 
     <section id="access-sw">
       <h2>Access-SW（Access-SW11 / 12 / 13）<a class="perma" href="#access-sw">#</a></h2>
-      <p class="note">3F/4F/5Fフロアスイッチ。Coreへのアップリンクはトランク、端末側はSTPエッジで即時Forwardingとする。 <a class="req-chip" href="01_要件定義書.html#REQ-P02">REQ-P02</a></p>
+      <p class="note">3F/4F/5Fフロアスイッチ。Coreへのアップリンクはトランク、端末側はSTPエッジで即時Forwardingとする。 <a class="req-chip" href="01_requirements.html#REQ-P02">REQ-P02</a></p>
       <table class="spec-table">
         <thead><tr><th>項目</th><th>仕様</th></tr></thead>
         <tbody>
@@ -308,7 +315,7 @@
 
     <section id="wlc">
       <h2>WLC（WLC01）<a class="perma" href="#wlc">#</a></h2>
-      <p class="note">Catalyst 9800-L。AP（C9130AXI ×24台）をCAPWAPで集約し、無線クライアントをVLAN40（WLAN）へブリッジする。 <a class="req-chip" href="01_要件定義書.html#REQ-P01">REQ-P01</a></p>
+      <p class="note">Catalyst 9800-L。AP（C9130AXI ×24台）をCAPWAPで集約し、無線クライアントをVLAN40（WLAN）へブリッジする。 <a class="req-chip" href="01_requirements.html#REQ-P01">REQ-P01</a></p>
       <table class="spec-table">
         <thead><tr><th>項目</th><th>仕様</th></tr></thead>
         <tbody>
@@ -321,7 +328,7 @@
 
     <section id="common">
       <h2>共通設定（全機器共通）<a class="perma" href="#common">#</a></h2>
-      <p class="note">管理アクセスの近代化（SSH/SNMPv3/TACACS+）を全機器へ一律適用する。 <a class="req-chip" href="01_要件定義書.html#REQ-S01">REQ-S01</a><a class="req-chip" href="01_要件定義書.html#REQ-M01">REQ-M01</a></p>
+      <p class="note">管理アクセスの近代化（SSH/SNMPv3/TACACS+）を全機器へ一律適用する。 <a class="req-chip" href="01_requirements.html#REQ-S01">REQ-S01</a><a class="req-chip" href="01_requirements.html#REQ-M01">REQ-M01</a></p>
       <table class="spec-table">
         <thead><tr><th>項目</th><th>仕様</th></tr></thead>
         <tbody>
@@ -335,8 +342,8 @@
     </section>
 
     <nav class="doc-footer" aria-label="前後のドキュメント">
-      <a class="prev" href="03_物理・論理構成図.html"><small>前の工程</small>物理・論理構成図</a>
-      <a class="next" href="05_ラック搭載図・ポート収容表.html"><small>次の工程</small>ラック搭載図・ポート収容表</a>
+      <a class="prev" href="03_network-diagrams.html"><small>前の工程</small>物理・論理構成図</a>
+      <a class="next" href="05_rack-and-ports.html"><small>次の工程</small>ラック搭載図・ポート収容表</a>
     </nav>
     <p class="mock-note">本ページはUIデザイン案のモックアップです。機器名・IPアドレス・人名などのデータはすべて架空です。</p>
   </main>
